@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libfsfat],
-  [20261011],
+  [20261104],
   [https://github.com/libyal/libfsfat/issues])
 
 AC_CONFIG_SRCDIR(
