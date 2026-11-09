@@ -47,11 +47,32 @@ int LLVMFuzzerTestOneInput(
      const uint8_t *data,
      size_t size )
 {
-	libbfio_handle_t *file_io_handle      = NULL;
-	libfsfat_file_entry_t *root_directory = NULL;
-	libfsfat_file_entry_t *sub_file_entry = NULL;
-	libfsfat_volume_t *volume             = NULL;
-	int number_of_sub_file_entries        = 0;
+	uint8_t buffer[ 512 ];
+	uint8_t utf8_name[ 512 ];
+	uint16_t utf16_name[ 512 ];
+	uint16_t utf16_string[ 2 ];
+
+	libbfio_handle_t *file_io_handle         = NULL;
+	libfsfat_file_entry_t *file_entry        = NULL;
+	libfsfat_file_entry_t *root_directory    = NULL;
+	libfsfat_volume_t *volume                = NULL;
+	uint64_t identifier                     = 0;
+	uint64_t fat_timestamp                  = 0;
+	uint32_t extent_flags                   = 0;
+	uint16_t file_attribute_flags           = 0;
+	size64_t file_entry_size                 = 0;
+	size_t utf8_name_size                    = 0;
+	size_t utf16_name_size                   = 0;
+	off64_t extent_offset                   = 0;
+	off64_t read_offset                     = 0;
+	int number_of_sub_file_entries           = 0;
+	int number_of_extents                    = 0;
+	int sub_file_entry_index                 = 0;
+	int read_iterator                        = 0;
+	int result                               = 0;
+
+	utf16_string[ 0 ] = (uint16_t) '.';
+	utf16_string[ 1 ] = (uint16_t) '.';
 
 	if( libbfio_memory_range_initialize(
 	     &file_io_handle,
@@ -84,33 +105,336 @@ int LLVMFuzzerTestOneInput(
 	if( libfsfat_volume_get_root_directory(
 	     volume,
 	     &root_directory,
-	     NULL ) == 1 )
+	     NULL ) != 1 )
 	{
-		if( libfsfat_file_entry_get_number_of_sub_file_entries(
+		goto on_error_libfsfat_volume;
+	}
+	if( libfsfat_file_entry_get_identifier(
+	     root_directory,
+	     &identifier,
+	     NULL ) != 1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( libfsfat_file_entry_get_access_time(
+	     root_directory,
+	     &fat_timestamp,
+	     NULL ) == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( libfsfat_file_entry_get_creation_time(
+	     root_directory,
+	     &fat_timestamp,
+	     NULL ) == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( libfsfat_file_entry_get_modification_time(
+	     root_directory,
+	     &fat_timestamp,
+	     NULL ) == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( libfsfat_file_entry_get_file_attribute_flags(
+	     root_directory,
+	     &file_attribute_flags,
+	     NULL ) == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( libfsfat_file_entry_get_utf8_name_size(
+	     root_directory,
+	     &utf8_name_size,
+	     NULL ) == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( utf8_name_size > 0 )
+	{
+		if( libfsfat_file_entry_get_utf8_name(
 		     root_directory,
-		     &number_of_sub_file_entries,
+		     utf8_name,
+		     512,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_root_directory;
+		}
+	}
+	if( libfsfat_file_entry_get_utf16_name_size(
+	     root_directory,
+	     &utf16_name_size,
+	     NULL ) == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( utf16_name_size > 0 )
+	{
+		if( libfsfat_file_entry_get_utf16_name(
+		     root_directory,
+		     utf16_name,
+		     512,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_root_directory;
+		}
+	}
+	if( libfsfat_file_entry_get_size(
+	     root_directory,
+	     &file_entry_size,
+	     NULL ) != 1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( libfsfat_file_entry_get_number_of_extents(
+	     root_directory,
+	     &number_of_extents,
+	     NULL ) != 1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( number_of_extents > 0 )
+	{
+		if( libfsfat_file_entry_get_extent_by_index(
+		     root_directory,
+		     0,
+		     &extent_offset,
+		     &file_entry_size,
+		     &extent_flags,
 		     NULL ) != 1 )
 		{
 			goto on_error_libfsfat_root_directory;
 		}
-		if( number_of_sub_file_entries > 0 )
+	}
+	if( libfsfat_file_entry_get_number_of_sub_file_entries(
+	     root_directory,
+	     &number_of_sub_file_entries,
+	     NULL ) != 1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	for( sub_file_entry_index = 0;
+	     ( sub_file_entry_index < number_of_sub_file_entries )
+	 && ( sub_file_entry_index < 8 );
+	     sub_file_entry_index++ )
+	{
+		/* Limit the number of sub file entries to read
+		 */
+		if( libfsfat_file_entry_get_sub_file_entry_by_index(
+		     root_directory,
+		     sub_file_entry_index,
+		     &file_entry,
+		     NULL ) != 1 )
 		{
-			if( libfsfat_file_entry_get_sub_file_entry_by_index(
-			     root_directory,
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_identifier(
+		     file_entry,
+		     &identifier,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_access_time(
+		     file_entry,
+		     &fat_timestamp,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_creation_time(
+		     file_entry,
+		     &fat_timestamp,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_modification_time(
+		     file_entry,
+		     &fat_timestamp,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_file_attribute_flags(
+		     file_entry,
+		     &file_attribute_flags,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_utf8_name_size(
+		     file_entry,
+		     &utf8_name_size,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( utf8_name_size > 0 )
+		{
+			if( libfsfat_file_entry_get_utf8_name(
+			     file_entry,
+			     utf8_name,
+			     512,
+			     NULL ) == -1 )
+			{
+				goto on_error_libfsfat_file_entry;
+			}
+		}
+		if( libfsfat_file_entry_get_utf16_name_size(
+		     file_entry,
+		     &utf16_name_size,
+		     NULL ) == -1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( utf16_name_size > 0 )
+		{
+			if( libfsfat_file_entry_get_utf16_name(
+			     file_entry,
+			     utf16_name,
+			     512,
+			     NULL ) == -1 )
+			{
+				goto on_error_libfsfat_file_entry;
+			}
+		}
+		if( libfsfat_file_entry_get_size(
+		     file_entry,
+		     &file_entry_size,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( libfsfat_file_entry_get_number_of_extents(
+		     file_entry,
+		     &number_of_extents,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_file_entry;
+		}
+		if( number_of_extents > 0 )
+		{
+			if( libfsfat_file_entry_get_extent_by_index(
+			     file_entry,
 			     0,
-			     &sub_file_entry,
+			     &extent_offset,
+			     &file_entry_size,
+			     &extent_flags,
 			     NULL ) != 1 )
 			{
-				goto on_error_libfsfat_root_directory;
+				goto on_error_libfsfat_file_entry;
 			}
-			libfsfat_file_entry_free(
-			 &sub_file_entry,
-			 NULL );
 		}
+		if( file_entry_size > 0 )
+		{
+			if( libfsfat_file_entry_read_buffer(
+			     file_entry,
+			     buffer,
+			     512,
+			     NULL ) == -1 )
+			{
+				goto on_error_libfsfat_file_entry;
+			}
+			for( read_iterator = 0;
+			     read_iterator < 128;
+			     read_iterator++ )
+			{
+				if( (off64_t) read_offset >= (off64_t) file_entry_size )
+				{
+					break;
+				}
+				if( libfsfat_file_entry_read_buffer_at_offset(
+				     file_entry,
+				     buffer,
+				     497,
+				     (off64_t) read_offset,
+				     NULL ) == -1 )
+				{
+					goto on_error_libfsfat_file_entry;
+				}
+				read_offset += 497;
+			}
+			if( libfsfat_file_entry_seek_offset(
+			     file_entry,
+			     0,
+			     SEEK_SET,
+			     NULL ) == -1 )
+			{
+				goto on_error_libfsfat_file_entry;
+			}
+			if( libfsfat_file_entry_get_offset(
+			     file_entry,
+			     &read_offset,
+			     NULL ) == -1 )
+			{
+				goto on_error_libfsfat_file_entry;
+			}
+		}
+		if( libfsfat_file_entry_free(
+		     &file_entry,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_root_directory;
+		}
+	}
+	result = libfsfat_file_entry_get_sub_file_entry_by_utf8_name(
+	          root_directory,
+	          (const uint8_t *) "..",
+	          2,
+	          &file_entry,
+	          NULL );
+
+	if( result == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( result == 1 )
+	{
+		if( libfsfat_file_entry_free(
+		     &file_entry,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_root_directory;
+		}
+	}
+	result = libfsfat_file_entry_get_sub_file_entry_by_utf16_name(
+	          root_directory,
+	          utf16_string,
+	          2,
+	          &file_entry,
+	          NULL );
+
+	if( result == -1 )
+	{
+		goto on_error_libfsfat_root_directory;
+	}
+	if( result == 1 )
+	{
+		if( libfsfat_file_entry_free(
+		     &file_entry,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_root_directory;
+		}
+	}
+on_error_libfsfat_file_entry:
+	if( file_entry != NULL )
+	{
+		if( libfsfat_file_entry_free(
+		     &file_entry,
+		     NULL ) != 1 )
+		{
+			goto on_error_libfsfat_root_directory;
+		}
+	}
 on_error_libfsfat_root_directory:
-		libfsfat_file_entry_free(
-		 &root_directory,
-		 NULL );
+	if( libfsfat_file_entry_free(
+	     &root_directory,
+	     NULL ) != 1 )
+	{
+		goto on_error_libfsfat_volume;
 	}
 	libfsfat_volume_close(
 	 volume,
@@ -130,4 +454,3 @@ on_error_libbfio:
 }
 
 } /* extern "C" */
-

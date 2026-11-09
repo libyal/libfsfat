@@ -2944,58 +2944,61 @@ int libfsfat_file_system_get_file_entry_by_utf8_path(
 			goto on_error;
 		}
 	}
-	if( directory_entry != NULL )
+	if( result == 1 )
 	{
-		if( libfsfat_directory_entry_get_identifier(
-		     directory_entry,
-		     &identifier,
-		     error ) != 1 )
+		if( directory_entry != NULL )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve identifier from directory entry.",
-			 function );
+			if( libfsfat_directory_entry_get_identifier(
+			     directory_entry,
+			     &identifier,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve identifier from directory entry.",
+				 function );
 
-			goto on_error;
+				goto on_error;
+			}
+			if( libfsfat_directory_entry_clone(
+			     &safe_directory_entry,
+			     directory_entry,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+				 "%s: unable to create directory entry.",
+				 function );
+
+				goto on_error;
+			}
+			directory = NULL;
 		}
-		if( libfsfat_directory_entry_clone(
-		     &safe_directory_entry,
-		     directory_entry,
+		/* libfsfat_file_entry_initialize takes over management of safe_directory_entry and directory
+		 */
+		if( libfsfat_file_entry_initialize(
+		     file_entry,
+		     file_system->io_handle,
+		     file_io_handle,
+		     file_system,
+		     identifier,
+		     safe_directory_entry,
+		     directory,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to create directory entry.",
+			 "%s: unable to create file entry.",
 			 function );
 
 			goto on_error;
 		}
-		directory = NULL;
-	}
-	/* libfsfat_file_entry_initialize takes over management of safe_directory_entry and directory
-	 */
-	if( libfsfat_file_entry_initialize(
-	     file_entry,
-	     file_system->io_handle,
-	     file_io_handle,
-	     file_system,
-	     identifier,
-	     safe_directory_entry,
-	     directory,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create file entry.",
-		 function );
-
-		goto on_error;
 	}
 	return( result );
 
@@ -3181,58 +3184,61 @@ int libfsfat_file_system_get_file_entry_by_utf16_path(
 			goto on_error;
 		}
 	}
-	if( directory_entry != NULL )
+	if( result == 1 )
 	{
-		if( libfsfat_directory_entry_get_identifier(
-		     directory_entry,
-		     &identifier,
-		     error ) != 1 )
+		if( directory_entry != NULL )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve identifier from directory entry.",
-			 function );
+			if( libfsfat_directory_entry_get_identifier(
+			     directory_entry,
+			     &identifier,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve identifier from directory entry.",
+				 function );
 
-			goto on_error;
+				goto on_error;
+			}
+			if( libfsfat_directory_entry_clone(
+			     &safe_directory_entry,
+			     directory_entry,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+				 "%s: unable to create directory entry.",
+				 function );
+
+				goto on_error;
+			}
+			directory = NULL;
 		}
-		if( libfsfat_directory_entry_clone(
-		     &safe_directory_entry,
-		     directory_entry,
+		/* libfsfat_file_entry_initialize takes over management of safe_directory_entry and directory
+		 */
+		if( libfsfat_file_entry_initialize(
+		     file_entry,
+		     file_system->io_handle,
+		     file_io_handle,
+		     file_system,
+		     identifier,
+		     safe_directory_entry,
+		     directory,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to create directory entry.",
+			 "%s: unable to create file entry.",
 			 function );
 
 			goto on_error;
 		}
-		directory = NULL;
-	}
-	/* libfsfat_file_entry_initialize takes over management of safe_directory_entry and directory
-	 */
-	if( libfsfat_file_entry_initialize(
-	     file_entry,
-	     file_system->io_handle,
-	     file_io_handle,
-	     file_system,
-	     identifier,
-	     safe_directory_entry,
-	     directory,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create file entry.",
-		 function );
-
-		goto on_error;
 	}
 	return( result );
 
