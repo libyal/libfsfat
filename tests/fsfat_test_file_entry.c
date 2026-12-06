@@ -74,8 +74,7 @@ on_error:
 }
 
 #if defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT )
-
-#endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
+#endif
 
 /* The main program
  */
@@ -94,9 +93,9 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT )
 
-	/* TODO: add tests for libfsfat_file_entry_initialize */
-
-#endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
+	/* TODO: add tests for libfsfat_file_entry_initialize
+	 */
+#endif
 
 	FSFAT_TEST_RUN(
 	 "libfsfat_file_entry_free",
@@ -104,51 +103,74 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT )
 
-	/* TODO: add tests for libfsfat_file_entry_is_empty */
+	/* TODO: add tests for libfsfat_file_entry_is_empty
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_access_time */
+	/* TODO: add tests for libfsfat_file_entry_get_access_time
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_inode_change_time */
+	/* TODO: add tests for libfsfat_file_entry_get_inode_change_time
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_modification_time */
+	/* TODO: add tests for libfsfat_file_entry_get_modification_time
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_deletion_time */
+	/* TODO: add tests for libfsfat_file_entry_get_deletion_time
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_file_mode */
+	/* TODO: add tests for libfsfat_file_entry_get_file_mode
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_user_identifier */
+	/* TODO: add tests for libfsfat_file_entry_get_user_identifier
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_group_identifier */
+	/* TODO: add tests for libfsfat_file_entry_get_group_identifier
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_utf8_name_size */
+	/* TODO: add tests for libfsfat_file_entry_get_utf8_name_size
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_utf8_name */
+	/* TODO: add tests for libfsfat_file_entry_get_utf8_name
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_utf16_name_size */
+	/* TODO: add tests for libfsfat_file_entry_get_utf16_name_size
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_utf16_name */
+	/* TODO: add tests for libfsfat_file_entry_get_utf16_name
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_number_of_sub_file_entries */
+	/* TODO: add tests for libfsfat_file_entry_get_number_of_sub_file_entries
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_sub_file_entry_by_index */
+	/* TODO: add tests for libfsfat_file_entry_get_sub_file_entry_by_index
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_sub_file_entry_by_utf8_name */
+	/* TODO: add tests for libfsfat_file_entry_get_sub_file_entry_by_utf8_name
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_sub_file_entry_by_utf16_name */
+	/* TODO: add tests for libfsfat_file_entry_get_sub_file_entry_by_utf16_name
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_read_buffer */
+	/* TODO: add tests for libfsfat_file_entry_read_buffer
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_read_buffer_at_offset */
+	/* TODO: add tests for libfsfat_file_entry_read_buffer_at_offset
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_seek_offset */
+	/* TODO: add tests for libfsfat_file_entry_seek_offset
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_offset */
+	/* TODO: add tests for libfsfat_file_entry_get_offset
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_size */
+	/* TODO: add tests for libfsfat_file_entry_get_size
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_number_of_extents */
+	/* TODO: add tests for libfsfat_file_entry_get_number_of_extents
+	 */
 
-	/* TODO: add tests for libfsfat_file_entry_get_extent_by_index */
+	/* TODO: add tests for libfsfat_file_entry_get_extent_by_index
+	 */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 

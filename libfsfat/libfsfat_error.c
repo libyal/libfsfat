@@ -77,7 +77,7 @@ int libfsfat_error_sprint(
  */
 int libfsfat_error_backtrace_fprint(
      libfsfat_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 

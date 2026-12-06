@@ -302,9 +302,11 @@ int main(
 	 "libfsfat_allocation_table_free",
 	 fsfat_test_allocation_table_free );
 
-	/* TODO: add tests for libfsfat_allocation_table_read_file_io_handle */
+	/* TODO: add tests for libfsfat_allocation_table_read_file_io_handle
+	 */
 
-	/* TODO: add tests for libfsfat_allocation_table_get_sector_identifier_by_index */
+	/* TODO: add tests for libfsfat_allocation_table_get_sector_identifier_by_index
+	 */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 
@@ -314,7 +316,6 @@ int main(
 
 on_error:
 	return( EXIT_FAILURE );
-
-#endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
+#endif
 }
 

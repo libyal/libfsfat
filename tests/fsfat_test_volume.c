@@ -791,9 +791,9 @@ int fsfat_test_volume_open_file_io_handle(
 	size_t string_length             = 0;
 	int result                       = 0;
 
-        FSFAT_TEST_ASSERT_IS_NOT_NULL(
-         "source",
-         source );
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "source",
+	 source );
 
 	/* Initialize test
 	 */
@@ -806,13 +806,13 @@ int fsfat_test_volume_open_file_io_handle(
 	 result,
 	 1 );
 
-        FSFAT_TEST_ASSERT_IS_NOT_NULL(
-         "file_io_handle",
-         file_io_handle );
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
 
-        FSFAT_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	string_length = system_string_length(
 	                 source );
@@ -835,9 +835,9 @@ int fsfat_test_volume_open_file_io_handle(
 	 result,
 	 1 );
 
-        FSFAT_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	result = libfsfat_volume_initialize(
 	          &volume,
@@ -978,12 +978,12 @@ int fsfat_test_volume_open_file_io_handle(
 	 1 );
 
 	FSFAT_TEST_ASSERT_IS_NULL(
-         "file_io_handle",
-         file_io_handle );
+	 "file_io_handle",
+	 file_io_handle );
 
-        FSFAT_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	return( 1 );
 
@@ -1927,9 +1927,11 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT )
 
-		/* TODO: add tests for libfsfat_volume_open_read */
+		/* TODO: add tests for libfsfat_volume_open_read
+		 */
 
-		/* TODO: add tests for libfsfat_volume_read_block_groups */
+		/* TODO: add tests for libfsfat_volume_read_block_groups
+		 */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 
@@ -1953,9 +1955,11 @@ int main(
 		 fsfat_test_volume_get_utf16_label,
 		 volume );
 
-		/* TODO: add tests for libfsntfs_volume_get_number_of_file_entries */
+		/* TODO: add tests for libfsntfs_volume_get_number_of_file_entries
+		 */
 
-		/* TODO: add tests for libfsntfs_volume_get_file_entry_by_index */
+		/* TODO: add tests for libfsntfs_volume_get_file_entry_by_index
+		 */
 
 		FSFAT_TEST_RUN_WITH_ARGS(
 		 "libfsfat_volume_get_root_directory",

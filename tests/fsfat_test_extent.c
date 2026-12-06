@@ -300,7 +300,8 @@ int main(
 	 "libfsfat_extent_free",
 	 fsfat_test_extent_free );
 
-	/* TODO add tests for libfsfat_extent_get_values */
+	/* TODO add tests for libfsfat_extent_get_values
+	 */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 
@@ -310,7 +311,6 @@ int main(
 
 on_error:
 	return( EXIT_FAILURE );
-
-#endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
+#endif
 }
 

@@ -89,13 +89,16 @@ int main(
 
 	FSFAT_TEST_RUN(
 	 "fsfattools_output_initialize",
-	 fsfat_test_tools_output_initialize )
+	 fsfat_test_tools_output_initialize );
 
-	/* TODO add tests for fsfattools_output_copyright_fprint */
+	/* TODO add tests for fsfattools_output_copyright_fprint
+	 */
 
-	/* TODO add tests for fsfattools_output_version_fprint */
+	/* TODO add tests for fsfattools_output_version_fprint
+	 */
 
-	/* TODO add tests for fsfattools_output_version_detailed_fprint */
+	/* TODO add tests for fsfattools_output_version_detailed_fprint
+	 */
 
 	return( EXIT_SUCCESS );
 

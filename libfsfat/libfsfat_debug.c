@@ -314,7 +314,8 @@ int libfsfat_debug_print_fat_date_time_value(
 
 		goto on_error;
 	}
-/* TODO print UTC or local time indicator */
+	/* TODO print UTC or local time indicator
+	 */
 
 	libcnotify_printf(
 	 "%s: %s: %s.%02" PRIu64 "\n",

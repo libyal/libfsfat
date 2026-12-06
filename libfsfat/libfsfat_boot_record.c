@@ -767,7 +767,8 @@ int libfsfat_boot_record_read_data(
 
 			return( -1 );
 		}
-/* TODO check bounds */
+		/* TODO check bounds
+		 */
 		boot_record->cluster_block_size = ( (size_t) 1 << sectors_per_cluster_block ) * boot_record->bytes_per_sector;
 
 		boot_record->allocation_table_offset *= boot_record->bytes_per_sector;

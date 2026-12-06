@@ -1051,10 +1051,10 @@ PyObject *pyfsfat_file_entry_get_name(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libfsfat_file_entry_get_utf8_name(
-		  pyfsfat_file_entry->file_entry,
-		  name,
-		  name_size,
-		  &error );
+	          pyfsfat_file_entry->file_entry,
+	          name,
+	          name_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -1076,9 +1076,9 @@ PyObject *pyfsfat_file_entry_get_name(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 (char *) name,
-			 (Py_ssize_t) name_size - 1,
-			 NULL );
+	                 (char *) name,
+	                 (Py_ssize_t) name_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 name );
@@ -2117,7 +2117,7 @@ PyObject *pyfsfat_file_entry_get_extent_by_index(
 		goto on_error;
 	}
 	tuple_object = PyTuple_New(
-                        3 );
+	                3 );
 
 	integer_object = pyfsfat_integer_signed_new_from_64bit(
 	                  (int64_t) extent_offset );

@@ -154,7 +154,8 @@ int libfsfat_name_compare_with_utf8_string(
 		}
 		else
 		{
-/* TODO add codepage support */
+			/* TODO add codepage support
+			 */
 			if( libuna_unicode_character_copy_from_byte_stream(
 			     &name_character,
 			     name,
@@ -338,7 +339,8 @@ int libfsfat_name_compare_with_utf16_string(
 		}
 		else
 		{
-/* TODO add codepage support */
+			/* TODO add codepage support
+			 */
 			if( libuna_unicode_character_copy_from_byte_stream(
 			     &name_character,
 			     name,

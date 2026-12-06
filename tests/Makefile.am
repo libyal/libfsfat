@@ -43,6 +43,8 @@ check_PROGRAMS = \
 	fsfat_test_block_tree \
 	fsfat_test_block_tree_node \
 	fsfat_test_boot_record \
+	fsfat_test_cluster_block_data \
+	fsfat_test_date_time \
 	fsfat_test_directory \
 	fsfat_test_directory_entry \
 	fsfat_test_error \
@@ -125,6 +127,39 @@ fsfat_test_boot_record_LDADD = \
 	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
 	@LIBCDATA_LIBADD@ \
+	../libfsfat/libfsfat.la \
+	@LIBCERROR_LIBADD@
+
+fsfat_test_cluster_block_data_SOURCES = \
+	fsfat_test_cluster_block_data.c \
+	fsfat_test_functions.c fsfat_test_functions.h \
+	fsfat_test_libbfio.h \
+	fsfat_test_libcerror.h \
+	fsfat_test_libfsfat.h \
+	fsfat_test_macros.h \
+	fsfat_test_memory.c fsfat_test_memory.h \
+	fsfat_test_unused.h
+
+fsfat_test_cluster_block_data_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libfsfat/libfsfat.la \
+	@LIBCERROR_LIBADD@
+
+fsfat_test_date_time_SOURCES = \
+	fsfat_test_date_time.c \
+	fsfat_test_libcerror.h \
+	fsfat_test_libfsfat.h \
+	fsfat_test_macros.h \
+	fsfat_test_unused.h
+
+fsfat_test_date_time_LDADD = \
 	../libfsfat/libfsfat.la \
 	@LIBCERROR_LIBADD@
 

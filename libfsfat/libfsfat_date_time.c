@@ -83,10 +83,16 @@ int libfsfat_date_time_get_timestamp(
 	 */
 	seconds = (uint8_t) ( fat_time & 0x1f ) * 2;
 
-	safe_fat_timestamp = day_of_month;
-
-	while( month > 0 )
+	if( day_of_month > 0 )
 	{
+		safe_fat_timestamp = day_of_month - 1;
+	}
+	/* Sum the number of days of the months preceding the current month
+	 */
+	while( month > 1 )
+	{
+		month--;
+
 		/* February (2)
 		 */
 		if( month == 2 )
@@ -123,10 +129,13 @@ int libfsfat_date_time_get_timestamp(
 		{
 			safe_fat_timestamp += 31;
 		}
-		month--;
 	}
+	/* Sum the number of days of the years preceding the current year
+	 */
 	while( year > 1980 )
 	{
+		year--;
+
 		if( ( ( ( year % 4 ) == 0 )
 		  &&  ( ( year % 100 ) != 0 ) )
 		 || ( ( year % 400 ) == 0 ) )
@@ -137,7 +146,6 @@ int libfsfat_date_time_get_timestamp(
 		{
 			safe_fat_timestamp += 365;
 		}
-		year--;
 	}
 	safe_fat_timestamp *= 24;
 	safe_fat_timestamp += hours;

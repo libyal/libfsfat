@@ -272,7 +272,12 @@ int info_handle_initialize(
 		 "%s: unable to clear info handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *info_handle );
+
+		*info_handle = NULL;
+
+		return( -1 );
 	}
 	if( libbfio_file_range_initialize(
 	     &( ( *info_handle )->input_file_io_handle ),
@@ -745,18 +750,18 @@ int info_handle_fat_timestamp_value_fprint(
 		}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		result = libfdatetime_posix_time_copy_to_utf16_string(
-			  posix_time,
-			  (uint16_t *) date_time_string,
-			  32,
-			  LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME,
-			  error );
+		          posix_time,
+		          (uint16_t *) date_time_string,
+		          32,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME,
+		          error );
 #else
 		result = libfdatetime_posix_time_copy_to_utf8_string(
-			  posix_time,
-			  (uint8_t *) date_time_string,
-			  32,
-			  LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME,
-			  error );
+		          posix_time,
+		          (uint8_t *) date_time_string,
+		          32,
+		          LIBFDATETIME_STRING_FORMAT_TYPE_CTIME | LIBFDATETIME_STRING_FORMAT_FLAG_DATE_TIME,
+		          error );
 #endif
 		if( result != 1 )
 		{
@@ -1379,7 +1384,8 @@ int info_handle_file_entry_value_with_name_fprint(
 				return( -1 );
 			}
 		}
-/* TODO add option to control conversion of identifier to TSK metadata address */
+		/* TODO add option to control conversion of identifier to TSK metadata address
+		 */
 		file_entry_identifier -= info_handle->root_directory_identifier;
 
 		if( file_entry_identifier == 0 )
@@ -1951,8 +1957,9 @@ int info_handle_file_entry_fprint_by_identifier(
 	 "File entry: %" PRIu64 " information:\n",
 	 file_entry_identifier );
 
-/* TODO implement is empty */
-/* TODO implement is allocated */
+	/* TODO implement is empty
+	 * TODO implement is allocated
+	 */
 
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libfsfat_file_entry_get_utf16_name_size(
@@ -2371,9 +2378,9 @@ int info_handle_volume_fprint(
      libcerror_error_t **error )
 {
 	system_character_t *value_string = NULL;
+	const char *fshint               = NULL;
 	static char *function            = "info_handle_volume_fprint";
 	size_t value_string_size         = 0;
-	const char *fshint               = NULL;
 	uint8_t file_system_format       = 0;
 	int result                       = 0;
 
@@ -2517,7 +2524,8 @@ int info_handle_volume_fprint(
 	 info_handle->notify_stream,
 	 "\n" );
 
-/* TODO print more info */
+	/* TODO print more info
+	 */
 
 	fprintf(
 	 info_handle->notify_stream,

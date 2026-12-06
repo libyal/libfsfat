@@ -358,7 +358,8 @@ int libfsfat_allocation_table_read_file_io_handle(
 						 cluster_number & 0x00000fffUL );
 					}
 				}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 				allocation_table->cluster_numbers[ table_index ] = cluster_number & 0x00000fffUL;
 
 				if( ( reversed_allocation_table != NULL )
@@ -396,7 +397,7 @@ int libfsfat_allocation_table_read_file_io_handle(
 						 cluster_number );
 					}
 				}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
 			}
 			else if( io_handle->file_system_format == LIBFSFAT_FILE_SYSTEM_FORMAT_FAT16 )
 			{
@@ -428,7 +429,7 @@ int libfsfat_allocation_table_read_file_io_handle(
 						 cluster_number );
 					}
 				}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
 			}
 			else
 			{
@@ -536,7 +537,7 @@ int libfsfat_allocation_table_get_cluster_number_by_index(
      uint32_t *cluster_number,
      libcerror_error_t **error )
 {
-	static char *function = "libfsfat_allocation_table_resize";
+	static char *function = "libfsfat_allocation_table_get_cluster_number_by_index";
 
 	if( allocation_table == NULL )
 	{

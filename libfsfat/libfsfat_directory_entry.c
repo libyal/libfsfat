@@ -1943,7 +1943,8 @@ int libfsfat_directory_entry_get_name_from_vfat_long_file_name_entries(
 	directory_entry->name[ name_offset++ ] = 0;
 	directory_entry->name[ name_offset++ ] = 0;
 
-/* TODO determine if name is UCS-2 or ASCII */
+	/* TODO determine if name is UCS-2 or ASCII
+	 */
 
 	for( name_offset = 0;
 	     ( name_offset + 1 ) < directory_entry->name_size;
@@ -2036,7 +2037,8 @@ int libfsfat_directory_entry_get_utf8_name_size(
 	}
 	else
 	{
-/* TODO add codepage support */
+		/* TODO add codepage support
+		 */
 		result = libuna_utf8_string_size_from_byte_stream(
 		          directory_entry->name,
 		          directory_entry->name_size,
@@ -2110,7 +2112,8 @@ int libfsfat_directory_entry_get_utf8_name(
 	}
 	else
 	{
-/* TODO add codepage support */
+		/* TODO add codepage support
+		 */
 		result = libuna_utf8_string_copy_from_byte_stream(
 		          utf8_string,
 		          utf8_string_size,
@@ -2172,8 +2175,9 @@ int libfsfat_directory_entry_compare_with_utf8_string(
 			return( -1 );
 		}
 	}
-/* TODO add compare of both long and short name */
-/* TODO add codepage support */
+	/* TODO add compare of both long and short name
+	 * TODO add codepage support
+	 */
 	result = libfsfat_name_compare_with_utf8_string(
 	          directory_entry->name,
 	          directory_entry->name_size,
@@ -2247,7 +2251,8 @@ int libfsfat_directory_entry_get_utf16_name_size(
 	}
 	else
 	{
-/* TODO add codepage support */
+		/* TODO add codepage support
+		 */
 		result = libuna_utf16_string_size_from_byte_stream(
 		          directory_entry->name,
 		          directory_entry->name_size,
@@ -2321,7 +2326,8 @@ int libfsfat_directory_entry_get_utf16_name(
 	}
 	else
 	{
-/* TODO add codepage support */
+		/* TODO add codepage support
+		 */
 		result = libuna_utf16_string_copy_from_byte_stream(
 		          utf16_string,
 		          utf16_string_size,
@@ -2383,8 +2389,9 @@ int libfsfat_directory_entry_compare_with_utf16_string(
 			return( -1 );
 		}
 	}
-/* TODO add compare of both long and short name */
-/* TODO add codepage support */
+	/* TODO add compare of both long and short name
+	 * TODO add codepage support
+	 */
 	result = libfsfat_name_compare_with_utf16_string(
 	          directory_entry->name,
 	          directory_entry->name_size,

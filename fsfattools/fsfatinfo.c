@@ -363,7 +363,7 @@ int main( int argc, char * const argv[] )
 			goto on_error;
 		}
 		string_length = system_string_length(
-				 option_file_entry_identifier );
+		                 option_file_entry_identifier );
 
 		if( info_handle_system_string_copy_from_64_bit_in_decimal(
 		     option_file_entry_identifier,

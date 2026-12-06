@@ -134,10 +134,10 @@ void fsfattools_output_version_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s\n\n",
-         program,
+	 program,
 	 LIBFSFAT_VERSION_STRING );
 }
 
@@ -155,10 +155,10 @@ void fsfattools_output_version_detailed_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s (libfsfat %s",
-         program,
+	 program,
 	 LIBFSFAT_VERSION_STRING,
 	 LIBFSFAT_VERSION_STRING );
 
@@ -192,7 +192,7 @@ void fsfattools_output_version_detailed_fprint(
 	 ", libfguid %s",
 	 LIBFGUID_VERSION_STRING );
 
-        fprintf(
+	fprintf(
 	 stream,
 	 ")\n\n" );
 }

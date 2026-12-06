@@ -74,10 +74,9 @@ on_error:
 }
 
 #if defined( _MSC_VER )
-
-	/* TODO add tests for fsfattools_signal_initialize_memory_debug */
-
-#endif /* defined( _MSC_VER ) */
+/* TODO add tests for fsfattools_signal_initialize_memory_debug
+ */
+#endif
 
 #endif /* defined( WINAPI ) */
 
@@ -187,23 +186,22 @@ int main(
 
 	FSFAT_TEST_RUN(
 	 "fsfattools_signal_handler",
-	 fsfat_test_tools_signal_handler )
+	 fsfat_test_tools_signal_handler );
 
 #if defined( _MSC_VER )
-
-	/* TODO add tests for fsfattools_signal_initialize_memory_debug */
-
-#endif /* defined( _MSC_VER ) */
+	/* TODO add tests for fsfattools_signal_initialize_memory_debug
+	 */
+#endif
 
 #endif /* defined( WINAPI ) */
 
 	FSFAT_TEST_RUN(
 	 "fsfattools_signal_attach",
-	 fsfat_test_tools_signal_attach )
+	 fsfat_test_tools_signal_attach );
 
 	FSFAT_TEST_RUN(
 	 "fsfattools_signal_detach",
-	 fsfat_test_tools_signal_detach )
+	 fsfat_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 

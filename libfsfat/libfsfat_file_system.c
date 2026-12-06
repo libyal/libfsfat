@@ -295,7 +295,8 @@ int libfsfat_file_system_free(
 	return( result );
 }
 
-/* TODO move libfsfat_file_system_check_if_cluster_block_first_read into block_tree */
+/* TODO move libfsfat_file_system_check_if_cluster_block_first_read into block_tree
+ */
 
 /* Checks if this is the first time the cluster block is being read
  * Returns 1 if successful or -1 on error
@@ -1130,7 +1131,8 @@ on_error:
 	return( -1 );
 }
 
-/* TODO refactor to libfsfat_directory_read_file_io_handle */
+/* TODO refactor to libfsfat_directory_read_file_io_handle
+ */
 
 /* Reads a directory
  * Returns 1 if successful or -1 on error
@@ -2844,104 +2846,107 @@ int libfsfat_file_system_get_file_entry_by_utf8_path(
 	{
 		result = 1;
 	}
-	else while( utf8_string_index < utf8_string_length )
+	else
 	{
-		if( directory != file_system->root_directory )
+		while( utf8_string_index < utf8_string_length )
 		{
-			if( libfsfat_file_system_get_directory(
-			     file_system,
-			     file_io_handle,
-			     cluster_number,
-			     &directory,
+			if( directory != file_system->root_directory )
+			{
+				if( libfsfat_file_system_get_directory(
+				     file_system,
+				     file_io_handle,
+				     cluster_number,
+				     &directory,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+					 "%s: unable to retrieve directory: %" PRIu32 ".",
+					 function,
+					 cluster_number );
+
+					goto on_error;
+				}
+			}
+			utf8_string_segment        = &( utf8_string[ utf8_string_index ] );
+			utf8_string_segment_length = utf8_string_index;
+
+			while( utf8_string_index < utf8_string_length )
+			{
+				if( libuna_unicode_character_copy_from_utf8(
+				     &unicode_character,
+				     utf8_string,
+				     utf8_string_length,
+				     &utf8_string_index,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_COPY_FAILED,
+					 "%s: unable to copy UTF-8 string to Unicode character.",
+					 function );
+
+					goto on_error;
+				}
+				if( ( unicode_character == (libuna_unicode_character_t) LIBFSFAT_SEPARATOR )
+				 || ( unicode_character == 0 ) )
+				{
+					utf8_string_segment_length += 1;
+
+					break;
+				}
+			}
+			utf8_string_segment_length = utf8_string_index - utf8_string_segment_length;
+
+			if( utf8_string_segment_length == 0 )
+			{
+				result = 0;
+			}
+			else
+			{
+				result = libfsfat_directory_get_file_entry_by_utf8_name(
+				          directory,
+				          utf8_string_segment,
+				          utf8_string_segment_length,
+				          &directory_entry,
+				          error );
+			}
+			if( result == -1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve directory entry by UTF-8 name.",
+				 function );
+
+				goto on_error;
+			}
+			else if( result == 0 )
+			{
+				break;
+			}
+			if( directory == file_system->root_directory )
+			{
+				directory = NULL;
+			}
+			if( libfsfat_directory_entry_get_data_start_cluster(
+			     directory_entry,
+			     &cluster_number,
 			     error ) != 1 )
 			{
 				libcerror_error_set(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-				 "%s: unable to retrieve directory: %" PRIu32 ".",
-				 function,
-				 cluster_number );
-
-				goto on_error;
-			}
-		}
-		utf8_string_segment        = &( utf8_string[ utf8_string_index ] );
-		utf8_string_segment_length = utf8_string_index;
-
-		while( utf8_string_index < utf8_string_length )
-		{
-			if( libuna_unicode_character_copy_from_utf8(
-			     &unicode_character,
-			     utf8_string,
-			     utf8_string_length,
-			     &utf8_string_index,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_COPY_FAILED,
-				 "%s: unable to copy UTF-8 string to Unicode character.",
+				 "%s: unable to retrieve data start cluster from directory entry.",
 				 function );
 
 				goto on_error;
 			}
-			if( ( unicode_character == (libuna_unicode_character_t) LIBFSFAT_SEPARATOR )
-			 || ( unicode_character == 0 ) )
-			{
-				utf8_string_segment_length += 1;
-
-				break;
-			}
-		}
-		utf8_string_segment_length = utf8_string_index - utf8_string_segment_length;
-
-		if( utf8_string_segment_length == 0 )
-		{
-			result = 0;
-		}
-		else
-		{
-			result = libfsfat_directory_get_file_entry_by_utf8_name(
-			          directory,
-			          utf8_string_segment,
-			          utf8_string_segment_length,
-			          &directory_entry,
-			          error );
-		}
-		if( result == -1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve directory entry by UTF-8 name.",
-			 function );
-
-			goto on_error;
-		}
-		else if( result == 0 )
-		{
-			break;
-		}
-		if( directory == file_system->root_directory )
-		{
-			directory = NULL;
-		}
-		if( libfsfat_directory_entry_get_data_start_cluster(
-		     directory_entry,
-		     &cluster_number,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve data start cluster from directory entry.",
-			 function );
-
-			goto on_error;
 		}
 	}
 	if( result == 1 )
@@ -3084,104 +3089,107 @@ int libfsfat_file_system_get_file_entry_by_utf16_path(
 	{
 		result = 1;
 	}
-	else while( utf16_string_index < utf16_string_length )
+	else
 	{
-		if( directory != file_system->root_directory )
+		while( utf16_string_index < utf16_string_length )
 		{
-			if( libfsfat_file_system_get_directory(
-			     file_system,
-			     file_io_handle,
-			     cluster_number,
-			     &directory,
+			if( directory != file_system->root_directory )
+			{
+				if( libfsfat_file_system_get_directory(
+				     file_system,
+				     file_io_handle,
+				     cluster_number,
+				     &directory,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+					 "%s: unable to retrieve directory: %" PRIu32 ".",
+					 function,
+					 cluster_number );
+
+					goto on_error;
+				}
+			}
+			utf16_string_segment        = &( utf16_string[ utf16_string_index ] );
+			utf16_string_segment_length = utf16_string_index;
+
+			while( utf16_string_index < utf16_string_length )
+			{
+				if( libuna_unicode_character_copy_from_utf16(
+				     &unicode_character,
+				     utf16_string,
+				     utf16_string_length,
+				     &utf16_string_index,
+				     error ) != 1 )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+					 LIBCERROR_RUNTIME_ERROR_COPY_FAILED,
+					 "%s: unable to copy UTF-16 string to Unicode character.",
+					 function );
+
+					goto on_error;
+				}
+				if( ( unicode_character == (libuna_unicode_character_t) LIBFSFAT_SEPARATOR )
+				 || ( unicode_character == 0 ) )
+				{
+					utf16_string_segment_length += 1;
+
+					break;
+				}
+			}
+			utf16_string_segment_length = utf16_string_index - utf16_string_segment_length;
+
+			if( utf16_string_segment_length == 0 )
+			{
+				result = 0;
+			}
+			else
+			{
+				result = libfsfat_directory_get_file_entry_by_utf16_name(
+				          directory,
+				          utf16_string_segment,
+				          utf16_string_segment_length,
+				          &directory_entry,
+				          error );
+			}
+			if( result == -1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve directory entry by UTF-16 name.",
+				 function );
+
+				goto on_error;
+			}
+			else if( result == 0 )
+			{
+				break;
+			}
+			if( directory == file_system->root_directory )
+			{
+				directory = NULL;
+			}
+			if( libfsfat_directory_entry_get_data_start_cluster(
+			     directory_entry,
+			     &cluster_number,
 			     error ) != 1 )
 			{
 				libcerror_error_set(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-				 "%s: unable to retrieve directory: %" PRIu32 ".",
-				 function,
-				 cluster_number );
-
-				goto on_error;
-			}
-		}
-		utf16_string_segment        = &( utf16_string[ utf16_string_index ] );
-		utf16_string_segment_length = utf16_string_index;
-
-		while( utf16_string_index < utf16_string_length )
-		{
-			if( libuna_unicode_character_copy_from_utf16(
-			     &unicode_character,
-			     utf16_string,
-			     utf16_string_length,
-			     &utf16_string_index,
-			     error ) != 1 )
-			{
-				libcerror_error_set(
-				 error,
-				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-				 LIBCERROR_RUNTIME_ERROR_COPY_FAILED,
-				 "%s: unable to copy UTF-16 string to Unicode character.",
+				 "%s: unable to retrieve data start cluster from directory entry.",
 				 function );
 
 				goto on_error;
 			}
-			if( ( unicode_character == (libuna_unicode_character_t) LIBFSFAT_SEPARATOR )
-			 || ( unicode_character == 0 ) )
-			{
-				utf16_string_segment_length += 1;
-
-				break;
-			}
-		}
-		utf16_string_segment_length = utf16_string_index - utf16_string_segment_length;
-
-		if( utf16_string_segment_length == 0 )
-		{
-			result = 0;
-		}
-		else
-		{
-			result = libfsfat_directory_get_file_entry_by_utf16_name(
-			          directory,
-			          utf16_string_segment,
-			          utf16_string_segment_length,
-			          &directory_entry,
-			          error );
-		}
-		if( result == -1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve directory entry by UTF-16 name.",
-			 function );
-
-			goto on_error;
-		}
-		else if( result == 0 )
-		{
-			break;
-		}
-		if( directory == file_system->root_directory )
-		{
-			directory = NULL;
-		}
-		if( libfsfat_directory_entry_get_data_start_cluster(
-		     directory_entry,
-		     &cluster_number,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve data start cluster from directory entry.",
-			 function );
-
-			goto on_error;
 		}
 	}
 	if( result == 1 )

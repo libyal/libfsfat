@@ -26,8 +26,8 @@
 #include <types.h>
 
 #include "libfsfat_block_descriptor.h"
-#include "libfsfat_libcerror.h"
 #include "libfsfat_libcdata.h"
+#include "libfsfat_libcerror.h"
 
 #if defined( __cplusplus )
 extern "C" {

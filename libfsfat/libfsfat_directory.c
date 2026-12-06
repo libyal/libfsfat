@@ -610,7 +610,7 @@ int libfsfat_directory_get_utf16_volume_label_size(
      size_t *utf16_string_size,
      libcerror_error_t **error )
 {
-	static char *function        = "libfsfat_directory_get_utf16_volume_label_size";
+	static char *function         = "libfsfat_directory_get_utf16_volume_label_size";
 	size_t safe_utf16_string_size = 0;
 
 	if( directory == NULL )

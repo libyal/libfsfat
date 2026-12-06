@@ -2552,7 +2552,7 @@ int libfsfat_file_entry_get_number_of_extents(
 {
 	libfsfat_internal_file_entry_t *internal_file_entry = NULL;
 	static char *function                               = "libfsfat_file_entry_get_number_of_extents";
-	int result                                           = 1;
+	int result                                          = 1;
 
 	if( file_entry == NULL )
 	{
