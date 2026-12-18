@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -35,6 +37,7 @@
 #include "fsfat_test_unused.h"
 
 #include "../libfsfat/libfsfat_boot_record.h"
+#include "../libfsfat/libfsfat_definitions.h"
 
 uint8_t fsfat_test_boot_record_data1[ 512 ] = {
 	0xeb, 0x3c, 0x90, 0x4d, 0x53, 0x44, 0x4f, 0x53, 0x35, 0x2e, 0x30, 0x00, 0x02, 0x04, 0x06, 0x00,
@@ -345,8 +348,11 @@ on_error:
 int fsfat_test_boot_record_read_data(
      void )
 {
+	uint8_t test_data[ 512 ];
+
 	libcerror_error_t *error            = NULL;
 	libfsfat_boot_record_t *boot_record = NULL;
+	void *memory_result                 = NULL;
 	int result                          = 0;
 
 	/* Initialize test
@@ -368,7 +374,7 @@ int fsfat_test_boot_record_read_data(
 	 "error",
 	 error );
 
-	/* Test regular cases
+	/* Test regular cases (FAT-12)
 	 */
 	result = libfsfat_boot_record_read_data(
 	          boot_record,
@@ -384,6 +390,330 @@ int fsfat_test_boot_record_read_data(
 	FSFAT_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "boot_record->file_system_format",
+	 boot_record->file_system_format,
+	 LIBFSFAT_FILE_SYSTEM_FORMAT_FAT12 );
+
+	/* Test regular cases (FAT-16 with 32-bit total sectors)
+	 */
+	memory_result = memory_copy(
+	                 test_data,
+	                 fsfat_test_boot_record_data1,
+	                 512 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "memory_result",
+	 memory_result );
+
+	test_data[ 13 ] = 1;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( test_data[ 19 ] ),
+	 0 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 32 ] ),
+	 8000 );
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "boot_record->file_system_format",
+	 boot_record->file_system_format,
+	 LIBFSFAT_FILE_SYSTEM_FORMAT_FAT16 );
+
+	/* Test regular cases (FAT-32 with extended boot signature)
+	 */
+	memory_result = memory_set(
+	                 test_data,
+	                 0,
+	                 512 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "memory_result",
+	 memory_result );
+
+	test_data[ 0 ]   = 0xeb;
+	test_data[ 1 ]   = 0x58;
+	test_data[ 2 ]   = 0x90;
+	memory_result = memory_copy(
+	                 &( test_data[ 3 ] ),
+	                 "MSDOS5.0",
+	                 8 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "memory_result",
+	 memory_result );
+	byte_stream_copy_from_uint16_little_endian(
+	 &( test_data[ 11 ] ),
+	 512 );
+	test_data[ 13 ]  = 1;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( test_data[ 14 ] ),
+	 32 );
+	test_data[ 16 ]  = 2;
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 32 ] ),
+	 100000 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 36 ] ),
+	 780 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 44 ] ),
+	 2 );
+	test_data[ 66 ]  = 0x29;
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 67 ] ),
+	 0x12345678UL );
+	test_data[ 510 ] = 0x55;
+	test_data[ 511 ] = 0xaa;
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "boot_record->file_system_format",
+	 boot_record->file_system_format,
+	 LIBFSFAT_FILE_SYSTEM_FORMAT_FAT32 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT32(
+	 "boot_record->root_directory_cluster",
+	 boot_record->root_directory_cluster,
+	 2 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT32(
+	 "boot_record->volume_serial_number",
+	 boot_record->volume_serial_number,
+	 (uint32_t) 0x12345678UL );
+
+	/* Test error cases for FAT-12/16/32
+	 */
+	memory_result = memory_copy(
+	                 test_data,
+	                 fsfat_test_boot_record_data1,
+	                 512 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "memory_result",
+	 memory_result );
+
+	/* Invalid bytes per sector
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( test_data[ 11 ] ),
+	 123 );
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Invalid sectors per cluster block
+	 */
+	byte_stream_copy_from_uint16_little_endian(
+	 &( test_data[ 11 ] ),
+	 512 );
+	test_data[ 13 ] = 3;
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular cases (exFAT)
+	 */
+	memory_result = memory_set(
+	                 test_data,
+	                 0,
+	                 512 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "memory_result",
+	 memory_result );
+
+	test_data[ 0 ]   = 0xeb;
+	test_data[ 1 ]   = 0x76;
+	test_data[ 2 ]   = 0x90;
+	memory_result = memory_copy(
+	                 &( test_data[ 3 ] ),
+	                 "EXFAT   ",
+	                 8 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "memory_result",
+	 memory_result );
+	byte_stream_copy_from_uint64_little_endian(
+	 &( test_data[ 72 ] ),
+	 (uint64_t) 16 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 80 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 84 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 88 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 92 ] ),
+	 6 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 96 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( test_data[ 100 ] ),
+	 0x87654321UL );
+	test_data[ 108 ] = 9;
+	test_data[ 109 ] = 0;
+	test_data[ 110 ] = 1;
+	test_data[ 510 ] = 0x55;
+	test_data[ 511 ] = 0xaa;
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "boot_record->file_system_format",
+	 boot_record->file_system_format,
+	 LIBFSFAT_FILE_SYSTEM_FORMAT_EXFAT );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT16(
+	 "boot_record->bytes_per_sector",
+	 boot_record->bytes_per_sector,
+	 512 );
+
+	FSFAT_TEST_ASSERT_EQUAL_SIZE(
+	 "boot_record->cluster_block_size",
+	 boot_record->cluster_block_size,
+	 (size_t) 512 );
+
+	/* Test error cases for exFAT: bytes per sector out of bounds (< 9 and > 12)
+	 */
+	test_data[ 108 ] = 8;
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	test_data[ 108 ] = 13;
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error cases for exFAT: sectors per cluster block out of bounds (> 25)
+	 */
+	test_data[ 108 ] = 9;
+	test_data[ 109 ] = 26;
+
+	result = libfsfat_boot_record_read_data(
+	          boot_record,
+	          test_data,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	/* Test error cases
 	 */

@@ -50,6 +50,7 @@ check_PROGRAMS = \
 	fsfat_test_error \
 	fsfat_test_extent \
 	fsfat_test_file_entry \
+	fsfat_test_file_system \
 	fsfat_test_io_handle \
 	fsfat_test_name \
 	fsfat_test_notify \
@@ -62,6 +63,8 @@ check_PROGRAMS = \
 
 fsfat_test_allocation_table_SOURCES = \
 	fsfat_test_allocation_table.c \
+	fsfat_test_functions.c fsfat_test_functions.h \
+	fsfat_test_libbfio.h \
 	fsfat_test_libcerror.h \
 	fsfat_test_libfsfat.h \
 	fsfat_test_macros.h \
@@ -69,6 +72,14 @@ fsfat_test_allocation_table_SOURCES = \
 	fsfat_test_unused.h
 
 fsfat_test_allocation_table_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libfsfat/libfsfat.la \
 	@LIBCERROR_LIBADD@
 
@@ -172,6 +183,7 @@ fsfat_test_directory_SOURCES = \
 	fsfat_test_unused.h
 
 fsfat_test_directory_LDADD = \
+	@LIBCDATA_LIBADD@ \
 	../libfsfat/libfsfat.la \
 	@LIBCERROR_LIBADD@
 
@@ -181,6 +193,7 @@ fsfat_test_directory_entry_SOURCES = \
 	fsfat_test_libbfio.h \
 	fsfat_test_libcerror.h \
 	fsfat_test_libfsfat.h \
+	fsfat_test_libuna.h \
 	fsfat_test_macros.h \
 	fsfat_test_memory.c fsfat_test_memory.h \
 	fsfat_test_unused.h
@@ -219,16 +232,58 @@ fsfat_test_extent_LDADD = \
 	@LIBCERROR_LIBADD@
 
 fsfat_test_file_entry_SOURCES = \
+	fsfat_test_extern.h \
 	fsfat_test_file_entry.c \
+	fsfat_test_functions.c fsfat_test_functions.h \
+	fsfat_test_libbfio.h \
 	fsfat_test_libcerror.h \
 	fsfat_test_libfsfat.h \
 	fsfat_test_macros.h \
 	fsfat_test_memory.c fsfat_test_memory.h \
+	fsfat_test_rwlock.c fsfat_test_rwlock.h \
 	fsfat_test_unused.h
 
 fsfat_test_file_entry_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libfsfat/libfsfat.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
+
+fsfat_test_file_system_SOURCES = \
+	fsfat_test_extern.h \
+	fsfat_test_file_system.c \
+	fsfat_test_functions.c fsfat_test_functions.h \
+	fsfat_test_libbfio.h \
+	fsfat_test_libcerror.h \
+	fsfat_test_libfsfat.h \
+	fsfat_test_macros.h \
+	fsfat_test_memory.c fsfat_test_memory.h \
+	fsfat_test_rwlock.c fsfat_test_rwlock.h \
+	fsfat_test_unused.h
+
+fsfat_test_file_system_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libfsfat/libfsfat.la \
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 fsfat_test_io_handle_SOURCES = \
 	fsfat_test_io_handle.c \
@@ -354,6 +409,7 @@ fsfat_test_tools_signal_LDADD = \
 	@LIBCERROR_LIBADD@
 
 fsfat_test_volume_SOURCES = \
+	fsfat_test_extern.h \
 	fsfat_test_functions.c fsfat_test_functions.h \
 	fsfat_test_getopt.c fsfat_test_getopt.h \
 	fsfat_test_libbfio.h \
@@ -364,8 +420,9 @@ fsfat_test_volume_SOURCES = \
 	fsfat_test_libuna.h \
 	fsfat_test_macros.h \
 	fsfat_test_memory.c fsfat_test_memory.h \
-	fsfat_test_volume.c \
-	fsfat_test_unused.h
+	fsfat_test_rwlock.c fsfat_test_rwlock.h \
+	fsfat_test_unused.h \
+	fsfat_test_volume.c
 
 fsfat_test_volume_LDADD = \
 	@LIBBFIO_LIBADD@ \

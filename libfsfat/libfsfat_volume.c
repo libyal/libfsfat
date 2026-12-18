@@ -764,6 +764,12 @@ int libfsfat_volume_open_file_io_handle(
 	return( 1 );
 
 on_error:
+	if( internal_volume->file_system != NULL )
+	{
+		libfsfat_file_system_free(
+		 &( internal_volume->file_system ),
+		 NULL );
+	}
 	if( file_io_handle_opened_in_library != 0 )
 	{
 		libbfio_handle_close(

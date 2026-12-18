@@ -209,19 +209,19 @@ int main(
 
 	FSFAT_TEST_RUN(
 	 "libfsfat_notify_set_verbose",
-	 fsfat_test_notify_set_verbose )
+	 fsfat_test_notify_set_verbose );
 
 	FSFAT_TEST_RUN(
 	 "libfsfat_notify_set_stream",
-	 fsfat_test_notify_set_stream )
+	 fsfat_test_notify_set_stream );
 
 	FSFAT_TEST_RUN(
 	 "libfsfat_notify_stream_open",
-	 fsfat_test_notify_stream_open )
+	 fsfat_test_notify_stream_open );
 
 	FSFAT_TEST_RUN(
 	 "libfsfat_notify_stream_close",
-	 fsfat_test_notify_stream_close )
+	 fsfat_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 

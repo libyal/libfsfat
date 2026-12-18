@@ -273,6 +273,188 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfsfat_extent_get_values function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_extent_get_values(
+     void )
+{
+	libcerror_error_t *error  = NULL;
+	libfsfat_extent_t *extent = NULL;
+	size64_t extent_size      = 0;
+	off64_t extent_offset     = 0;
+	uint32_t extent_flags     = 0;
+	int result                = 0;
+
+	/* Initialize test
+	 */
+	result = libfsfat_extent_initialize(
+	          &extent,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "extent",
+	 extent );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	extent->offset = 1024;
+	extent->size   = 4096;
+
+	/* Test regular cases
+	 */
+	result = libfsfat_extent_get_values(
+	          extent,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT64(
+	 "extent_offset",
+	 extent_offset,
+	 (off64_t) 1024 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT64(
+	 "extent_size",
+	 extent_size,
+	 (size64_t) 4096 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT32(
+	 "extent_flags",
+	 extent_flags,
+	 (uint32_t) 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_extent_get_values(
+	          NULL,
+	          &extent_offset,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_extent_get_values(
+	          extent,
+	          NULL,
+	          &extent_size,
+	          &extent_flags,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_extent_get_values(
+	          extent,
+	          &extent_offset,
+	          NULL,
+	          &extent_flags,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_extent_get_values(
+	          extent,
+	          &extent_offset,
+	          &extent_size,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_extent_free(
+	          &extent,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "extent",
+	 extent );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( extent != NULL )
+	{
+		libfsfat_extent_free(
+		 &extent,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 
 /* The main program
@@ -300,8 +482,9 @@ int main(
 	 "libfsfat_extent_free",
 	 fsfat_test_extent_free );
 
-	/* TODO add tests for libfsfat_extent_get_values
-	 */
+	FSFAT_TEST_RUN(
+	 "libfsfat_extent_get_values",
+	 fsfat_test_extent_get_values );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 

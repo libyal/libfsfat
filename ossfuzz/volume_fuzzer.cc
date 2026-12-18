@@ -31,7 +31,7 @@ extern "C" {
 
 #if !defined( LIBFSFAT_HAVE_BFIO )
 
-/* Determines if a file contains an ext volume signature using a Basic File IO (bfio) handle
+/* Determines if a file contains a FAT volume signature using a Basic File IO (bfio) handle
  * Returns 1 if true, 0 if not or -1 on error
  */
 LIBFSFAT_EXTERN \

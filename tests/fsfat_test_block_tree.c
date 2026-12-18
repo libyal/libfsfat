@@ -296,8 +296,12 @@ int fsfat_test_block_tree_get_block_descriptor_by_offset(
 {
 	libcerror_error_t *error                      = NULL;
 	libfsfat_block_descriptor_t *block_descriptor = NULL;
+	libfsfat_block_descriptor_t *existing_desc    = NULL;
+	libfsfat_block_descriptor_t *inserted_desc    = NULL;
 	libfsfat_block_tree_t *block_tree             = NULL;
+	libfsfat_block_tree_node_t *leaf_node         = NULL;
 	off64_t block_offset                          = 0;
+	int leaf_value_index                          = 0;
 	int result                                    = 0;
 
 	/* Initialize test
@@ -342,6 +346,97 @@ int fsfat_test_block_tree_get_block_descriptor_by_offset(
 	FSFAT_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	/* Insert a descriptor and verify hit (1) and same-leaf miss (0)
+	 */
+	result = libfsfat_block_descriptor_initialize(
+	          &inserted_desc,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_block_tree_insert_block_descriptor_by_offset(
+	          block_tree,
+	          0,
+	          inserted_desc,
+	          &leaf_value_index,
+	          &leaf_node,
+	          &existing_desc,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_block_tree_get_block_descriptor_by_offset(
+	          block_tree,
+	          0x100,
+	          &block_descriptor,
+	          &block_offset,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "block_descriptor",
+	 block_descriptor );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT64(
+	 "block_offset",
+	 block_offset,
+	 (int64_t) 0x100 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_block_tree_get_block_descriptor_by_offset(
+	          block_tree,
+	          0x4000,
+	          &block_descriptor,
+	          &block_offset,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "block_descriptor",
+	 block_descriptor );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test out-of-bounds offset error case
+	 */
+	result = libfsfat_block_tree_get_block_descriptor_by_offset(
+	          block_tree,
+	          -1,
+	          &block_descriptor,
+	          &block_offset,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	/* Test error cases
 	 */
@@ -406,8 +501,10 @@ int fsfat_test_block_tree_get_block_descriptor_by_offset(
 	 */
 	result = libfsfat_block_tree_free(
 	          &block_tree,
-	          NULL,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libfsfat_block_descriptor_free,
 	          &error );
+
+	inserted_desc = NULL;
 
 	FSFAT_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -434,7 +531,15 @@ on_error:
 	{
 		libfsfat_block_tree_free(
 		 &block_tree,
-		 NULL,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libfsfat_block_descriptor_free,
+		 NULL );
+
+		inserted_desc = NULL;
+	}
+	if( inserted_desc != NULL )
+	{
+		libfsfat_block_descriptor_free(
+		 &inserted_desc,
 		 NULL );
 	}
 	return( 0 );
@@ -453,6 +558,10 @@ int fsfat_test_block_tree_insert_block_descriptor_by_offset(
 	libfsfat_block_tree_node_t *leaf_block_tree_node       = NULL;
 	int leaf_value_index                                   = 0;
 	int result                                             = 0;
+
+#if defined( HAVE_FSFAT_TEST_MEMORY )
+	int test_number                                        = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -641,6 +750,71 @@ int fsfat_test_block_tree_insert_block_descriptor_by_offset(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test out-of-bounds offset error case
+	 */
+	result = libfsfat_block_tree_insert_block_descriptor_by_offset(
+	          block_tree,
+	          -1,
+	          block_descriptor,
+	          &leaf_value_index,
+	          &leaf_block_tree_node,
+	          &existing_block_descriptor,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_FSFAT_TEST_MEMORY )
+
+	/* Test insert with malloc failing while allocating intermediate sub nodes
+	 */
+	for( test_number = 0;
+	     test_number < 4;
+	     test_number++ )
+	{
+		fsfat_test_malloc_attempts_before_fail = test_number;
+
+		result = libfsfat_block_tree_insert_block_descriptor_by_offset(
+		          block_tree,
+		          0x400000000UL,
+		          block_descriptor,
+		          &leaf_value_index,
+		          &leaf_block_tree_node,
+		          &existing_block_descriptor,
+		          &error );
+
+		if( fsfat_test_malloc_attempts_before_fail != -1 )
+		{
+			fsfat_test_malloc_attempts_before_fail = -1;
+
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_FSFAT_TEST_MEMORY ) */
 
 	/* Clean up
 	 */

@@ -1521,7 +1521,7 @@ int libfsfat_directory_entry_get_name(
 			if( ( ( directory_entry->flags & 0x08 ) != 0 )
 			 && ( ( byte_value >= 'A' ) && ( byte_value <= 'Z' ) ) )
 			{
-				byte_value +=  0x20;
+				byte_value += 0x20;
 			}
 			directory_entry->name[ name_offset++ ] = byte_value;
 		}
@@ -1551,7 +1551,7 @@ int libfsfat_directory_entry_get_name(
 			if( ( ( directory_entry->flags & 0x10 ) != 0 )
 			 && ( ( byte_value >= 'A' ) && ( byte_value <= 'Z' ) ) )
 			{
-				byte_value +=  0x20;
+				byte_value += 0x20;
 			}
 			directory_entry->name[ name_offset++ ] = byte_value;
 		}
@@ -1600,7 +1600,7 @@ int libfsfat_directory_entry_get_name(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_MEMORY,
 			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
-			 "%s: unable to volume label name: %d.",
+			 "%s: unable to copy volume label name.",
 			 function );
 
 			goto on_error;
@@ -1761,7 +1761,8 @@ int libfsfat_directory_entry_get_name_from_exfat_file_name_entries(
 			 LIBCERROR_ERROR_DOMAIN_MEMORY,
 			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
 			 "%s: unable to copy name segment: %d.",
-			 function );
+			 function,
+			 entry_index );
 
 			goto on_error;
 		}
@@ -1934,7 +1935,8 @@ int libfsfat_directory_entry_get_name_from_vfat_long_file_name_entries(
 			 LIBCERROR_ERROR_DOMAIN_MEMORY,
 			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
 			 "%s: unable to copy long file name segment: %d.",
-			 function );
+			 function,
+			 entry_index );
 
 			goto on_error;
 		}

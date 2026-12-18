@@ -104,7 +104,7 @@ int libfsfat_set_codepage(
 
 #endif /* !defined( HAVE_LOCAL_LIBFSFAT ) */
 
-/* Determines if a file contains an ext volume signature
+/* Determines if a file contains a FAT volume signature
  * Returns 1 if true, 0 if not or -1 on error
  */
 int libfsfat_check_volume_signature(
@@ -191,7 +191,7 @@ int libfsfat_check_volume_signature(
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
 		 "%s: unable to free file IO handle.",
 		 function );
 
@@ -211,7 +211,7 @@ on_error:
 
 #if defined( HAVE_WIDE_CHARACTER_TYPE )
 
-/* Determines if a file contains an ext volume signature
+/* Determines if a file contains a FAT volume signature
  * Returns 1 if true, 0 if not or -1 on error
  */
 int libfsfat_check_volume_signature_wide(
@@ -298,7 +298,7 @@ int libfsfat_check_volume_signature_wide(
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
 		 "%s: unable to free file IO handle.",
 		 function );
 
@@ -318,7 +318,7 @@ on_error:
 
 #endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
 
-/* Determines if a file contains an ext volume signature using a Basic File IO (bfio) handle
+/* Determines if a file contains a FAT volume signature using a Basic File IO (bfio) handle
  * Returns 1 if true, 0 if not or -1 on error
  */
 int libfsfat_check_volume_signature_file_io_handle(

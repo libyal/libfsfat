@@ -161,8 +161,8 @@ int libfsfat_file_entry_initialize(
 	{
 		libcerror_error_set(
 		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
 		 "%s: unable to create file entry.",
 		 function );
 
@@ -1473,6 +1473,10 @@ int libfsfat_file_entry_get_sub_file_entry_by_index(
 		 "%s: unable to release read/write lock for reading.",
 		 function );
 
+		libfsfat_file_entry_free(
+		 sub_file_entry,
+		 NULL );
+
 		return( -1 );
 	}
 #endif
@@ -1639,7 +1643,7 @@ int libfsfat_file_entry_get_sub_file_entry_by_utf8_name(
 {
 	libfsfat_internal_file_entry_t *internal_file_entry = NULL;
 	static char *function                               = "libfsfat_file_entry_get_sub_file_entry_by_utf8_name";
-	int result                                          = 1;
+	int result                                          = 0;
 
 	if( file_entry == NULL )
 	{
@@ -1691,12 +1695,14 @@ int libfsfat_file_entry_get_sub_file_entry_by_utf8_name(
 		return( -1 );
 	}
 #endif
-	if( libfsfat_internal_file_entry_get_sub_file_entry_by_utf8_name(
-	     internal_file_entry,
-	     utf8_string,
-	     utf8_string_length,
-	     sub_file_entry,
-	     error ) != 1 )
+	result = libfsfat_internal_file_entry_get_sub_file_entry_by_utf8_name(
+	          internal_file_entry,
+	          utf8_string,
+	          utf8_string_length,
+	          sub_file_entry,
+	          error );
+
+	if( result == -1 )
 	{
 		libcerror_error_set(
 		 error,
@@ -1718,6 +1724,10 @@ int libfsfat_file_entry_get_sub_file_entry_by_utf8_name(
 		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 		 "%s: unable to release read/write lock for reading.",
 		 function );
+
+		libfsfat_file_entry_free(
+		 sub_file_entry,
+		 NULL );
 
 		return( -1 );
 	}
@@ -1885,7 +1895,7 @@ int libfsfat_file_entry_get_sub_file_entry_by_utf16_name(
 {
 	libfsfat_internal_file_entry_t *internal_file_entry = NULL;
 	static char *function                               = "libfsfat_file_entry_get_sub_file_entry_by_utf16_name";
-	int result                                          = 1;
+	int result                                          = 0;
 
 	if( file_entry == NULL )
 	{
@@ -1937,12 +1947,14 @@ int libfsfat_file_entry_get_sub_file_entry_by_utf16_name(
 		return( -1 );
 	}
 #endif
-	if( libfsfat_internal_file_entry_get_sub_file_entry_by_utf16_name(
-	     internal_file_entry,
-	     utf16_string,
-	     utf16_string_length,
-	     sub_file_entry,
-	     error ) != 1 )
+	result = libfsfat_internal_file_entry_get_sub_file_entry_by_utf16_name(
+	          internal_file_entry,
+	          utf16_string,
+	          utf16_string_length,
+	          sub_file_entry,
+	          error );
+
+	if( result == -1 )
 	{
 		libcerror_error_set(
 		 error,
@@ -1964,6 +1976,10 @@ int libfsfat_file_entry_get_sub_file_entry_by_utf16_name(
 		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
 		 "%s: unable to release read/write lock for reading.",
 		 function );
+
+		libfsfat_file_entry_free(
+		 sub_file_entry,
+		 NULL );
 
 		return( -1 );
 	}
@@ -2352,7 +2368,7 @@ off64_t libfsfat_file_entry_seek_offset(
 }
 
 /* Retrieves the current offset of the data
- * Returns the offset if successful or -1 on error
+ * Returns 1 if successful or -1 on error
  */
 int libfsfat_file_entry_get_offset(
      libfsfat_file_entry_t *file_entry,

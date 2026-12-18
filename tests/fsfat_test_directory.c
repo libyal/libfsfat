@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -33,7 +34,10 @@
 #include "fsfat_test_memory.h"
 #include "fsfat_test_unused.h"
 
+#include "../libfsfat/libfsfat_definitions.h"
 #include "../libfsfat/libfsfat_directory.h"
+#include "../libfsfat/libfsfat_directory_entry.h"
+#include "../libfsfat/libfsfat_libcdata.h"
 
 /* Define to make fsfat_test_directory generate verbose output
 #define FSFAT_TEST_DIRECTORY_VERBOSE
@@ -68,6 +72,122 @@ uint8_t fsfat_test_directory_data1[ 416 ] = {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
 #if defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT )
+
+/* Helper to create a populated directory with volume label and file entry
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_create_populated(
+     libfsfat_directory_t **directory,
+     libcerror_error_t **error )
+{
+	libfsfat_directory_entry_t *file_entry  = NULL;
+	libfsfat_directory_entry_t *label_entry = NULL;
+	int entry_index                         = 0;
+	int result                              = 0;
+
+	result = libfsfat_directory_initialize(
+	          directory,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	/* Read volume label entry from offset 0
+	 */
+	result = libfsfat_directory_entry_initialize(
+	          &label_entry,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	result = libfsfat_directory_entry_read_data(
+	          label_entry,
+	          fsfat_test_directory_data1,
+	          32,
+	          LIBFSFAT_FILE_SYSTEM_FORMAT_FAT12,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	( *directory )->volume_label_entry = label_entry;
+
+	if( libcdata_array_append_entry(
+	     ( *directory )->entries_array,
+	     &entry_index,
+	     (intptr_t *) label_entry,
+	     error ) != 1 )
+	{
+		goto on_error;
+	}
+	label_entry = NULL;
+
+	/* Read testdir1 entry from offset 96
+	 */
+	result = libfsfat_directory_entry_initialize(
+	          &file_entry,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	result = libfsfat_directory_entry_read_data(
+	          file_entry,
+	          &( fsfat_test_directory_data1[ 96 ] ),
+	          32,
+	          LIBFSFAT_FILE_SYSTEM_FORMAT_FAT12,
+	          error );
+
+	if( result != 1 )
+	{
+		goto on_error;
+	}
+	if( libcdata_array_append_entry(
+	     ( *directory )->file_entries_array,
+	     &entry_index,
+	     (intptr_t *) file_entry,
+	     error ) != 1 )
+	{
+		goto on_error;
+	}
+	if( libcdata_array_append_entry(
+	     ( *directory )->entries_array,
+	     &entry_index,
+	     (intptr_t *) file_entry,
+	     error ) != 1 )
+	{
+		goto on_error;
+	}
+	file_entry = NULL;
+
+	return( 1 );
+
+on_error:
+	if( file_entry != NULL )
+	{
+		libfsfat_directory_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( label_entry != NULL )
+	{
+		libfsfat_directory_entry_free(
+		 &label_entry,
+		 NULL );
+	}
+	if( *directory != NULL )
+	{
+		libfsfat_directory_free(
+		 directory,
+		 NULL );
+	}
+	return( 0 );
+}
 
 /* Tests the libfsfat_directory_initialize function
  * Returns 1 if successful or 0 if not
@@ -302,6 +422,1250 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libfsfat_directory_get_number_of_file_entries function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_number_of_file_entries(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libfsfat_directory_t *directory = NULL;
+	int number_of_file_entries      = 0;
+	int result                      = 0;
+
+	/* Initialize test
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "directory",
+	 directory );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libfsfat_directory_get_number_of_file_entries(
+	          directory,
+	          &number_of_file_entries,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "number_of_file_entries",
+	 number_of_file_entries,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_number_of_file_entries(
+	          NULL,
+	          &number_of_file_entries,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_number_of_file_entries(
+	          directory,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "directory",
+	 directory );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_file_entry_by_index function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_file_entry_by_index(
+     void )
+{
+	libcerror_error_t *error                    = NULL;
+	libfsfat_directory_t *directory             = NULL;
+	libfsfat_directory_entry_t *directory_entry = NULL;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases
+	 */
+	result = libfsfat_directory_get_file_entry_by_index(
+	          directory,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_file_entry_by_index(
+	          NULL,
+	          0,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_file_entry_by_index(
+	          directory,
+	          -1,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_file_entry_by_index(
+	          directory,
+	          1,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_file_entry_by_index(
+	          directory,
+	          0,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_file_entry_by_utf8_name function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_file_entry_by_utf8_name(
+     void )
+{
+	uint8_t existing_name[ 9 ]                  = { 't', 'e', 's', 't', 'd', 'i', 'r', '1', 0 };
+	uint8_t missing_name[ 8 ]                   = { 'm', 'i', 's', 's', 'i', 'n', 'g', 0 };
+
+	libcerror_error_t *error                    = NULL;
+	libfsfat_directory_t *directory             = NULL;
+	libfsfat_directory_entry_t *directory_entry = NULL;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases
+	 */
+	result = libfsfat_directory_get_file_entry_by_utf8_name(
+	          directory,
+	          existing_name,
+	          8,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_directory_get_file_entry_by_utf8_name(
+	          directory,
+	          missing_name,
+	          7,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_file_entry_by_utf8_name(
+	          NULL,
+	          existing_name,
+	          8,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_file_entry_by_utf8_name(
+	          directory,
+	          NULL,
+	          8,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_file_entry_by_utf16_name function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_file_entry_by_utf16_name(
+     void )
+{
+	uint16_t existing_name[ 9 ]                 = { 't', 'e', 's', 't', 'd', 'i', 'r', '1', 0 };
+	uint16_t missing_name[ 8 ]                  = { 'm', 'i', 's', 's', 'i', 'n', 'g', 0 };
+
+	libcerror_error_t *error                    = NULL;
+	libfsfat_directory_t *directory             = NULL;
+	libfsfat_directory_entry_t *directory_entry = NULL;
+	int result                                  = 0;
+
+	/* Initialize test
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test regular cases
+	 */
+	result = libfsfat_directory_get_file_entry_by_utf16_name(
+	          directory,
+	          existing_name,
+	          8,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_directory_get_file_entry_by_utf16_name(
+	          directory,
+	          missing_name,
+	          7,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "directory_entry",
+	 directory_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_file_entry_by_utf16_name(
+	          NULL,
+	          existing_name,
+	          8,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_file_entry_by_utf16_name(
+	          directory,
+	          NULL,
+	          8,
+	          &directory_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_utf8_volume_label_size function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_utf8_volume_label_size(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libfsfat_directory_t *directory = NULL;
+	size_t utf8_string_size         = 0;
+	int result                      = 0;
+
+	/* Test with empty directory (no volume label)
+	 */
+	result = libfsfat_directory_initialize(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_directory_get_utf8_volume_label_size(
+	          directory,
+	          &utf8_string_size,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_SIZE(
+	 "utf8_string_size",
+	 utf8_string_size,
+	 (size_t) 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with populated directory
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_directory_get_utf8_volume_label_size(
+	          directory,
+	          &utf8_string_size,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_SIZE(
+	 "utf8_string_size",
+	 utf8_string_size,
+	 (size_t) 11 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_utf8_volume_label_size(
+	          NULL,
+	          &utf8_string_size,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf8_volume_label_size(
+	          directory,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_utf8_volume_label function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_utf8_volume_label(
+     void )
+{
+	uint8_t utf8_string[ 32 ];
+
+	libcerror_error_t *error        = NULL;
+	libfsfat_directory_t *directory = NULL;
+	int result                      = 0;
+
+	/* Test with empty directory (no volume label)
+	 */
+	result = libfsfat_directory_initialize(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	utf8_string[ 0 ] = 'X';
+
+	result = libfsfat_directory_get_utf8_volume_label(
+	          directory,
+	          utf8_string,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "utf8_string[ 0 ]",
+	 utf8_string[ 0 ],
+	 (uint8_t) 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with populated directory
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_directory_get_utf8_volume_label(
+	          directory,
+	          utf8_string,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "memory_compare",
+	 memory_compare(
+	  utf8_string,
+	  "TESTVOLUME",
+	  11 ),
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_utf8_volume_label(
+	          NULL,
+	          utf8_string,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf8_volume_label(
+	          directory,
+	          NULL,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf8_volume_label(
+	          directory,
+	          utf8_string,
+	          0,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf8_volume_label(
+	          directory,
+	          utf8_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf8_volume_label(
+	          directory,
+	          utf8_string,
+	          2,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_utf16_volume_label_size function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_utf16_volume_label_size(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libfsfat_directory_t *directory = NULL;
+	size_t utf16_string_size        = 0;
+	int result                      = 0;
+
+	/* Test with empty directory (no volume label)
+	 */
+	result = libfsfat_directory_initialize(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_directory_get_utf16_volume_label_size(
+	          directory,
+	          &utf16_string_size,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_size",
+	 utf16_string_size,
+	 (size_t) 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with populated directory
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_directory_get_utf16_volume_label_size(
+	          directory,
+	          &utf16_string_size,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_size",
+	 utf16_string_size,
+	 (size_t) 11 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_utf16_volume_label_size(
+	          NULL,
+	          &utf16_string_size,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf16_volume_label_size(
+	          directory,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_directory_get_utf16_volume_label function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_directory_get_utf16_volume_label(
+     void )
+{
+	uint16_t utf16_string[ 32 ];
+
+	libcerror_error_t *error        = NULL;
+	libfsfat_directory_t *directory = NULL;
+	int result                      = 0;
+
+	/* Test with empty directory (no volume label)
+	 */
+	result = libfsfat_directory_initialize(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	utf16_string[ 0 ] = 'X';
+
+	result = libfsfat_directory_get_utf16_volume_label(
+	          directory,
+	          utf16_string,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT16(
+	 "utf16_string[ 0 ]",
+	 utf16_string[ 0 ],
+	 (uint16_t) 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test with populated directory
+	 */
+	result = fsfat_test_directory_create_populated(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libfsfat_directory_get_utf16_volume_label(
+	          directory,
+	          utf16_string,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT16(
+	 "utf16_string[ 0 ]",
+	 utf16_string[ 0 ],
+	 (uint16_t) 'T' );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT16(
+	 "utf16_string[ 10 ]",
+	 utf16_string[ 10 ],
+	 (uint16_t) 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_directory_get_utf16_volume_label(
+	          NULL,
+	          utf16_string,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf16_volume_label(
+	          directory,
+	          NULL,
+	          32,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf16_volume_label(
+	          directory,
+	          utf16_string,
+	          0,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf16_volume_label(
+	          directory,
+	          utf16_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_directory_get_utf16_volume_label(
+	          directory,
+	          utf16_string,
+	          2,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libfsfat_directory_free(
+	          &directory,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( directory != NULL )
+	{
+		libfsfat_directory_free(
+		 &directory,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 
 /* The main program
@@ -337,6 +1701,38 @@ int main(
 	 "libfsfat_directory_free",
 	 fsfat_test_directory_free );
 
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_number_of_file_entries",
+	 fsfat_test_directory_get_number_of_file_entries );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_file_entry_by_index",
+	 fsfat_test_directory_get_file_entry_by_index );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_file_entry_by_utf8_name",
+	 fsfat_test_directory_get_file_entry_by_utf8_name );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_file_entry_by_utf16_name",
+	 fsfat_test_directory_get_file_entry_by_utf16_name );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_utf8_volume_label_size",
+	 fsfat_test_directory_get_utf8_volume_label_size );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_utf8_volume_label",
+	 fsfat_test_directory_get_utf8_volume_label );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_utf16_volume_label_size",
+	 fsfat_test_directory_get_utf16_volume_label_size );
+
+	FSFAT_TEST_RUN(
+	 "libfsfat_directory_get_utf16_volume_label",
+	 fsfat_test_directory_get_utf16_volume_label );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
@@ -347,4 +1743,3 @@ on_error:
 	return( EXIT_FAILURE );
 #endif
 }
-

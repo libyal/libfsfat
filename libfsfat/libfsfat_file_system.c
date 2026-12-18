@@ -97,8 +97,8 @@ int libfsfat_file_system_initialize(
 	{
 		libcerror_error_set(
 		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
 		 "%s: unable to create file system.",
 		 function );
 
@@ -1150,10 +1150,10 @@ int libfsfat_file_system_read_directory_by_range(
 	libfsfat_directory_entry_t *directory_entry = NULL;
 	static char *function                       = "libfsfat_file_system_read_directory_by_range";
 	off64_t file_end_offset                     = 0;
-	int entry_index                             = 0;
-	int result                                  = 0;
 	uint8_t last_vfat_sequence_number           = 0;
 	uint8_t vfat_sequence_number                = 0;
+	int entry_index                             = 0;
+	int result                                  = 0;
 
 	if( file_system == NULL )
 	{
@@ -1845,12 +1845,13 @@ int libfsfat_file_system_read_directory_entry_by_identifier(
 
 						goto on_error;
 					}
-					data_stream_entry = safe_directory_entry;
+					data_stream_entry    = safe_directory_entry;
+					safe_directory_entry = NULL;
 
-					current_file_entry->data_start_cluster = safe_directory_entry->data_start_cluster;
-					current_file_entry->data_size          = safe_directory_entry->data_size;
-					current_file_entry->valid_data_size    = safe_directory_entry->valid_data_size;
-					current_file_entry->data_stream_flags  = safe_directory_entry->data_stream_flags;
+					current_file_entry->data_start_cluster = data_stream_entry->data_start_cluster;
+					current_file_entry->data_size          = data_stream_entry->data_size;
+					current_file_entry->valid_data_size    = data_stream_entry->valid_data_size;
+					current_file_entry->data_stream_flags  = data_stream_entry->data_stream_flags;
 				}
 				else if( safe_directory_entry->entry_type == LIBFSFAT_DIRECTORY_ENTRY_TYPE_EXFAT_FILE_ENTRY_NAME )
 				{
@@ -1935,6 +1936,22 @@ int libfsfat_file_system_read_directory_entry_by_identifier(
 			goto on_error;
 		}
 	}
+	if( data_stream_entry != NULL )
+	{
+		if( libfsfat_directory_entry_free(
+		     &data_stream_entry,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
+			 "%s: unable to free data stream directory entry.",
+			 function );
+
+			goto on_error;
+		}
+	}
 	if( libcdata_array_free(
 	     &name_entries_array,
 	     (int (*)(intptr_t **, libcerror_error_t **)) &libfsfat_directory_entry_free,
@@ -1954,6 +1971,12 @@ int libfsfat_file_system_read_directory_entry_by_identifier(
 	return( 1 );
 
 on_error:
+	if( data_stream_entry != NULL )
+	{
+		libfsfat_directory_entry_free(
+		 &data_stream_entry,
+		 NULL );
+	}
 	if( name_entries_array != NULL )
 	{
 		libcdata_array_free(
@@ -2555,7 +2578,7 @@ int libfsfat_file_system_get_directory(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve sector data from cache.",
+			 "%s: unable to retrieve directory from cache.",
 			 function );
 
 			goto on_error;
@@ -2803,7 +2826,7 @@ int libfsfat_file_system_get_file_entry_by_utf8_path(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: file system.",
+		 "%s: invalid file system.",
 		 function );
 
 		return( -1 );
@@ -3046,7 +3069,7 @@ int libfsfat_file_system_get_file_entry_by_utf16_path(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: file system.",
+		 "%s: invalid file system.",
 		 function );
 
 		return( -1 );

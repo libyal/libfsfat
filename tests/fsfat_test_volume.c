@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -37,6 +39,7 @@
 #include "fsfat_test_libfsfat.h"
 #include "fsfat_test_macros.h"
 #include "fsfat_test_memory.h"
+#include "fsfat_test_rwlock.h"
 #include "fsfat_test_unused.h"
 
 #include "../libfsfat/libfsfat_volume.h"
@@ -201,7 +204,7 @@ int fsfat_test_volume_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_FSFAT_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
+	int number_of_malloc_fail_tests = 3;
 	int number_of_memset_fail_tests = 1;
 	int test_number                 = 0;
 #endif
@@ -391,8 +394,12 @@ on_error:
 int fsfat_test_volume_free(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error  = NULL;
+	int result                = 0;
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+	libfsfat_volume_t *volume = NULL;
+#endif
 
 	/* Test error cases
 	 */
@@ -412,6 +419,72 @@ int fsfat_test_volume_free(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Initialize test
+	 */
+	result = libfsfat_volume_initialize(
+	          &volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libfsfat_volume_free with pthread_rwlock_destroy failing in libcthreads_read_write_lock_free
+	 */
+	fsfat_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = libfsfat_volume_free(
+	          &volume,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -420,6 +493,14 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+	if( volume != NULL )
+	{
+		libfsfat_volume_free(
+		 &volume,
+		 NULL );
+	}
+#endif
 	return( 0 );
 }
 
@@ -476,8 +557,6 @@ int fsfat_test_volume_open(
 	          narrow_source,
 	          LIBFSFAT_OPEN_READ,
 	          &error );
-
-FSFAT_TEST_FPRINT_ERROR( error );
 
 	FSFAT_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -1302,6 +1381,67 @@ int fsfat_test_volume_get_utf8_label_size(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf8_label_size with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf8_label_size(
+	          volume,
+	          &utf8_label_size,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf8_label_size with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	fsfat_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf8_label_size(
+	          volume,
+	          &utf8_label_size,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1415,6 +1555,69 @@ int fsfat_test_volume_get_utf8_label(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf8_label with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf8_label(
+	          volume,
+	          utf8_label,
+	          512,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf8_label with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	fsfat_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf8_label(
+	          volume,
+	          utf8_label,
+	          512,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1487,6 +1690,67 @@ int fsfat_test_volume_get_utf16_label_size(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf16_label_size with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf16_label_size(
+	          volume,
+	          &utf16_label_size,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf16_label_size with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	fsfat_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf16_label_size(
+	          volume,
+	          &utf16_label_size,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
 
 	return( 1 );
 
@@ -1601,6 +1865,203 @@ int fsfat_test_volume_get_utf16_label(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf16_label with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf16_label(
+	          volume,
+	          utf16_label,
+	          512,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_utf16_label with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	fsfat_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_utf16_label(
+	          volume,
+	          utf16_label,
+	          512,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_volume_get_file_system_format function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_volume_get_file_system_format(
+     libfsfat_volume_t *volume )
+{
+	libcerror_error_t *error   = NULL;
+	uint8_t file_system_format = 0;
+	int result                 = 0;
+
+	/* Test regular cases
+	 */
+	result = libfsfat_volume_get_file_system_format(
+	          volume,
+	          &file_system_format,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_volume_get_file_system_format(
+	          NULL,
+	          &file_system_format,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_system_format(
+	          volume,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_system_format with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_file_system_format(
+	          volume,
+	          &file_system_format,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_system_format with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	fsfat_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_file_system_format(
+	          volume,
+	          &file_system_format,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1619,8 +2080,12 @@ int fsfat_test_volume_get_root_directory(
      libfsfat_volume_t *volume )
 {
 	libcerror_error_t *error              = NULL;
-	libfsfat_file_entry_t *root_directory = 0;
+	libfsfat_file_entry_t *root_directory = NULL;
 	int result                            = 0;
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+	int test_number                       = 0;
+#endif
 
 	/* Test regular cases
 	 */
@@ -1699,6 +2164,95 @@ int fsfat_test_volume_get_root_directory(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_root_directory with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
+	 */
+	fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_root_directory(
+	          volume,
+	          &root_directory,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+
+		if( root_directory != NULL )
+		{
+			libfsfat_file_entry_free(
+			 &root_directory,
+			 NULL );
+		}
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "root_directory",
+		 root_directory );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_root_directory with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_write
+	 */
+	for( test_number = 0;
+	     test_number < 16;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_get_root_directory(
+		          volume,
+		          &root_directory,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+			if( root_directory != NULL )
+			{
+				libfsfat_file_entry_free(
+				 &root_directory,
+				 NULL );
+			}
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "root_directory",
+			 root_directory );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1706,6 +2260,1871 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_volume_get_file_entry_by_identifier function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_volume_get_file_entry_by_identifier(
+     libfsfat_volume_t *volume )
+{
+	libcerror_error_t *error          = NULL;
+	libfsfat_file_entry_t *file_entry = NULL;
+	int result                        = 0;
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+	int test_number                   = 0;
+#endif
+
+	/* Test regular cases (root directory identifier 0)
+	 */
+	result = libfsfat_volume_get_file_entry_by_identifier(
+	          volume,
+	          0,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases: *file_entry already set
+	 */
+	result = libfsfat_volume_get_file_entry_by_identifier(
+	          volume,
+	          0,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_volume_get_file_entry_by_identifier(
+	          NULL,
+	          0,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_entry_by_identifier(
+	          volume,
+	          0,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_entry_by_identifier with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
+	 */
+	fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_file_entry_by_identifier(
+	          volume,
+	          0,
+	          &file_entry,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+
+		if( file_entry != NULL )
+		{
+			libfsfat_file_entry_free(
+			 &file_entry,
+			 NULL );
+		}
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "file_entry",
+		 file_entry );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_entry_by_identifier with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_write
+	 */
+	for( test_number = 0;
+	     test_number < 16;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_get_file_entry_by_identifier(
+		          volume,
+		          0,
+		          &file_entry,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+			if( file_entry != NULL )
+			{
+				libfsfat_file_entry_free(
+				 &file_entry,
+				 NULL );
+			}
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "file_entry",
+			 file_entry );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		libfsfat_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_volume_get_file_entry_by_utf8_path function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_volume_get_file_entry_by_utf8_path(
+     libfsfat_volume_t *volume )
+{
+	uint8_t nonexistent_path[ 29 ] = {
+		'\\', 'n', 'o', 'n', 'e', 'x', 'i', 's', 't', 'e', 'n', 't', '_', 'f', 's', 'f',
+		'a', 't', '_', 't', 'e', 's', 't', '_', 'e', 'n', 't', 'r', 'y' };
+	uint8_t root_path[ 1 ] = { '\\' };
+
+	libcerror_error_t *error          = NULL;
+	libfsfat_file_entry_t *file_entry = NULL;
+	int result                        = 0;
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+	int test_number                   = 0;
+#endif
+
+	/* Test regular cases
+	 */
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: *file_entry already set
+	 */
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          nonexistent_path,
+	          29,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          NULL,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          root_path,
+	          1,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          NULL,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_entry_by_utf8_path with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
+	 */
+	fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+
+		if( file_entry != NULL )
+		{
+			libfsfat_file_entry_free(
+			 &file_entry,
+			 NULL );
+		}
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "file_entry",
+		 file_entry );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_entry_by_utf8_path with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_write
+	 */
+	for( test_number = 0;
+	     test_number < 16;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_get_file_entry_by_utf8_path(
+		          volume,
+		          root_path,
+		          1,
+		          &file_entry,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+			if( file_entry != NULL )
+			{
+				libfsfat_file_entry_free(
+				 &file_entry,
+				 NULL );
+			}
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "file_entry",
+			 file_entry );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		libfsfat_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libfsfat_volume_get_file_entry_by_utf16_path function
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_volume_get_file_entry_by_utf16_path(
+     libfsfat_volume_t *volume )
+{
+	uint16_t nonexistent_path[ 5 ] = { '\\', 'n', 'o', 'p', 'e' };
+	uint16_t root_path[ 1 ]        = { '\\' };
+
+	libcerror_error_t *error          = NULL;
+	libfsfat_file_entry_t *file_entry = NULL;
+	int result                        = 0;
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) && defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+	int test_number                   = 0;
+#endif
+
+	/* Test regular cases
+	 */
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: *file_entry already set
+	 */
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          nonexistent_path,
+	          5,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          NULL,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          root_path,
+	          1,
+	          NULL,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          NULL,
+	          1,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_entry_by_utf16_path with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
+	 */
+	fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          root_path,
+	          1,
+	          &file_entry,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+
+		if( file_entry != NULL )
+		{
+			libfsfat_file_entry_free(
+			 &file_entry,
+			 NULL );
+		}
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "file_entry",
+		 file_entry );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_get_file_entry_by_utf16_path with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_write
+	 */
+	for( test_number = 0;
+	     test_number < 16;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_get_file_entry_by_utf16_path(
+		          volume,
+		          root_path,
+		          1,
+		          &file_entry,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+			if( file_entry != NULL )
+			{
+				libfsfat_file_entry_free(
+				 &file_entry,
+				 NULL );
+			}
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "file_entry",
+			 file_entry );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		libfsfat_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Builds a minimal synthetic FAT-12 volume image in memory
+ * Returns 1 if successful or -1 on error
+ */
+int fsfat_test_volume_build_fat12_image(
+     uint8_t *image_data,
+     size_t image_size )
+{
+	if( memory_set(
+	     image_data,
+	     0,
+	     image_size ) == NULL )
+	{
+		return( -1 );
+	}
+	/* Sector 0 (offset 0): FAT-12 boot record
+	 * 512 bytes/sector, 1 sector/cluster, 1 reserved sector, 1 FAT (1 sector),
+	 * 16 root directory entries (1 sector at offset 1024), 8 total sectors.
+	 * Data cluster 2 starts at offset 1536.
+	 */
+	image_data[ 0 ]   = 0xeb;
+	image_data[ 1 ]   = 0x3c;
+	image_data[ 2 ]   = 0x90;
+	if( memory_copy(
+	     &( image_data[ 3 ] ),
+	     "MSDOS5.0",
+	     8 ) == NULL )
+	{
+		return( -1 );
+	}
+	byte_stream_copy_from_uint16_little_endian(
+	 &( image_data[ 11 ] ),
+	 512 );
+	image_data[ 13 ]  = 1;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( image_data[ 14 ] ),
+	 1 );
+	image_data[ 16 ]  = 1;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( image_data[ 17 ] ),
+	 16 );
+	byte_stream_copy_from_uint16_little_endian(
+	 &( image_data[ 19 ] ),
+	 8 );
+	image_data[ 21 ]  = 0xf8;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( image_data[ 22 ] ),
+	 1 );
+	image_data[ 38 ]  = 0x29;
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 39 ] ),
+	 0x12345678UL );
+	image_data[ 510 ] = 0x55;
+	image_data[ 511 ] = 0xaa;
+
+	/* Sector 1 (offset 512): FAT-12 allocation table
+	 * Clusters 0, 1 reserved; cluster 2 = 0xfff (EOF)
+	 */
+	image_data[ 512 ] = 0xf8;
+	image_data[ 513 ] = 0xff;
+	image_data[ 514 ] = 0xff;
+	image_data[ 515 ] = 0xff;
+	image_data[ 516 ] = 0x0f;
+
+	/* Sector 2 (offset 1024): Root directory
+	 * Entry 0 (offset 1024): Volume label "TESTVOL"
+	 */
+	if( memory_copy(
+	     &( image_data[ 1024 ] ),
+	     "TESTVOL    ",
+	     11 ) == NULL )
+	{
+		return( -1 );
+	}
+	image_data[ 1024 + 11 ] = 0x08;
+
+	/* Entry 1 (offset 1056): File "HELLO.TXT", cluster 2, size 5
+	 */
+	if( memory_copy(
+	     &( image_data[ 1056 ] ),
+	     "HELLO   TXT",
+	     11 ) == NULL )
+	{
+		return( -1 );
+	}
+	image_data[ 1056 + 11 ] = 0x20;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( image_data[ 1056 + 26 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 1056 + 28 ] ),
+	 5 );
+
+	/* Sector 3 (offset 1536): Cluster 2 file data
+	 */
+	if( memory_copy(
+	     &( image_data[ 1536 ] ),
+	     "Hello",
+	     5 ) == NULL )
+	{
+		return( -1 );
+	}
+	return( 1 );
+}
+
+/* Tests opening synthetic in-memory FAT-12 and exFAT volumes and error paths
+ * Returns 1 if successful or 0 if not
+ */
+int fsfat_test_volume_open_memory(
+     void )
+{
+	uint8_t exfat_data[ 4096 ];
+	uint8_t fat12_data[ 4096 ];
+	uint8_t file_utf8_path[ 10 ]  = { '\\', 'H', 'E', 'L', 'L', 'O', '.', 'T', 'X', 'T' };
+	uint16_t file_utf16_path[ 10 ] = { '\\', 'H', 'E', 'L', 'L', 'O', '.', 'T', 'X', 'T' };
+
+	libbfio_handle_t *file_io_handle  = NULL;
+	libcerror_error_t *error          = NULL;
+	libfsfat_file_entry_t *file_entry = NULL;
+	libfsfat_volume_t *volume         = NULL;
+	uint8_t file_system_format        = 0;
+	int result                        = 0;
+
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+	int test_number                   = 0;
+#endif
+
+	fsfat_test_volume_build_fat12_image(
+	 fat12_data,
+	 4096 );
+
+	result = libfsfat_volume_initialize(
+	          &volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libfsfat_volume_open error cases
+	 */
+	result = libfsfat_volume_open(
+	          NULL,
+	          "nonexistent_fsfat_test_volume.raw",
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open(
+	          volume,
+	          NULL,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open(
+	          volume,
+	          "nonexistent_fsfat_test_volume.raw",
+	          0,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open(
+	          volume,
+	          "nonexistent_fsfat_test_volume.raw",
+	          LIBFSFAT_ACCESS_FLAG_WRITE,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open(
+	          volume,
+	          "nonexistent_fsfat_test_volume.raw",
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	/* Test libfsfat_volume_open_wide error cases
+	 */
+	result = libfsfat_volume_open_wide(
+	          NULL,
+	          L"nonexistent_fsfat_test_volume.raw",
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_wide(
+	          volume,
+	          NULL,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_wide(
+	          volume,
+	          L"nonexistent_fsfat_test_volume.raw",
+	          0,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_wide(
+	          volume,
+	          L"nonexistent_fsfat_test_volume.raw",
+	          LIBFSFAT_ACCESS_FLAG_WRITE,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_wide(
+	          volume,
+	          L"nonexistent_fsfat_test_volume.raw",
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+	/* Test libfsfat_volume_open_file_io_handle with unopened handle (FAT-12)
+	 */
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          fat12_data,
+	          4096,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          NULL,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBFSFAT_ACCESS_FLAG_WRITE,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test opening again when already open
+	 */
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_get_file_system_format(
+	          volume,
+	          &file_system_format,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "file_system_format",
+	 file_system_format,
+	 LIBFSFAT_FILE_SYSTEM_FORMAT_FAT12 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test file lookup by identifier, UTF-8 path, and UTF-16 path
+	 */
+	result = libfsfat_volume_get_file_entry_by_identifier(
+	          volume,
+	          1056,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_get_file_entry_by_utf8_path(
+	          volume,
+	          file_utf8_path,
+	          10,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_get_file_entry_by_utf16_path(
+	          volume,
+	          file_utf16_path,
+	          10,
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_entry",
+	 file_entry );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_file_entry_free(
+	          &file_entry,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Close FAT-12 volume (auto-closes file_io_handle)
+	 */
+#if defined( HAVE_FSFAT_TEST_RWLOCK_HOOK )
+
+	/* Test libfsfat_volume_close with pthread_rwlock_wrlock failing in libcthreads_read_write_lock_grab_for_write
+	 */
+	fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libfsfat_volume_close(
+	          volume,
+	          &error );
+
+	if( fsfat_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_close with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_write
+	 */
+	for( test_number = 0;
+	     test_number < 16;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_close(
+		          volume,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+
+			/* Re-open for next unlock fail iteration
+			 */
+			result = libfsfat_volume_open_file_io_handle(
+			          volume,
+			          file_io_handle,
+			          LIBFSFAT_OPEN_READ,
+			          &error );
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+#else
+	result = libfsfat_volume_close(
+	          volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+
+	/* Test libfsfat_volume_open_file_io_handle with pthread_rwlock_wrlock failing
+	 */
+	for( test_number = 0;
+	     test_number < 64;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_open_file_io_handle(
+		          volume,
+		          file_io_handle,
+		          LIBFSFAT_OPEN_READ,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = libfsfat_volume_close(
+			          volume,
+			          &error );
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#if defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK )
+
+	/* Test libfsfat_volume_open_file_io_handle with pthread_rwlock_unlock failing
+	 */
+	for( test_number = 0;
+	     test_number < 128;
+	     test_number++ )
+	{
+		fsfat_test_pthread_rwlock_unlock_attempts_before_fail = test_number;
+
+		result = libfsfat_volume_open_file_io_handle(
+		          volume,
+		          file_io_handle,
+		          LIBFSFAT_OPEN_READ,
+		          &error );
+
+		if( fsfat_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+		{
+			fsfat_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			result = libfsfat_volume_close(
+			          volume,
+			          &error );
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+
+			FSFAT_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			break;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK ) */
+#else
+	result = libfsfat_volume_close(
+	          volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_FSFAT_TEST_RWLOCK_HOOK ) */
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test synthetic exFAT volume (root_directory_size == 0 path)
+	 */
+	if( memory_set(
+	     exfat_data,
+	     0,
+	     4096 ) == NULL )
+	{
+		goto on_error;
+	}
+	exfat_data[ 0 ]   = 0xeb;
+	exfat_data[ 1 ]   = 0x76;
+	exfat_data[ 2 ]   = 0x90;
+	if( memory_copy(
+	     &( exfat_data[ 3 ] ),
+	     "EXFAT   ",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( exfat_data[ 72 ] ),
+	 (uint64_t) 8 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 80 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 84 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 88 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 92 ] ),
+	 6 );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 96 ] ),
+	 2 );
+	exfat_data[ 108 ] = 9;
+	exfat_data[ 109 ] = 0;
+	exfat_data[ 110 ] = 1;
+	exfat_data[ 510 ] = 0x55;
+	exfat_data[ 511 ] = 0xaa;
+
+	/* Sector 1 (offset 512): exFAT allocation table (cluster 2 = EOF 0xffffffff)
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 512 ] ),
+	 0xfffffff8UL );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 516 ] ),
+	 0xffffffffUL );
+	byte_stream_copy_from_uint32_little_endian(
+	 &( exfat_data[ 520 ] ),
+	 0xffffffffUL );
+
+	/* Sector 2 (offset 1024): exFAT root directory (volume label "EXVOL")
+	 */
+	exfat_data[ 1024 ]     = 0x83;
+	exfat_data[ 1024 + 1 ] = 5;
+	byte_stream_copy_from_uint16_little_endian(
+	 &( exfat_data[ 1024 + 2 ] ),
+	 'E' );
+	byte_stream_copy_from_uint16_little_endian(
+	 &( exfat_data[ 1024 + 4 ] ),
+	 'X' );
+	byte_stream_copy_from_uint16_little_endian(
+	 &( exfat_data[ 1024 + 6 ] ),
+	 'V' );
+	byte_stream_copy_from_uint16_little_endian(
+	 &( exfat_data[ 1024 + 8 ] ),
+	 'O' );
+	byte_stream_copy_from_uint16_little_endian(
+	 &( exfat_data[ 1024 + 10 ] ),
+	 'L' );
+
+	result = fsfat_test_open_file_io_handle(
+	          &file_io_handle,
+	          exfat_data,
+	          4096,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_get_file_system_format(
+	          volume,
+	          &file_system_format,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT8(
+	 "file_system_format",
+	 file_system_format,
+	 LIBFSFAT_FILE_SYSTEM_FORMAT_EXFAT );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Free while still open to exercise auto-close in libfsfat_volume_free
+	 */
+	result = libfsfat_volume_free(
+	          &volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = fsfat_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test open with invalid boot record
+	 */
+	exfat_data[ 510 ] = 0x00;
+
+	result = libfsfat_volume_initialize(
+	          &volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = fsfat_test_open_file_io_handle(
+	          &file_io_handle,
+	          exfat_data,
+	          4096,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBFSFAT_OPEN_READ,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libfsfat_volume_free(
+	          &volume,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = fsfat_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_entry != NULL )
+	{
+		libfsfat_file_entry_free(
+		 &file_entry,
+		 NULL );
+	}
+	if( volume != NULL )
+	{
+		libfsfat_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -1722,6 +4141,8 @@ int main(
      char * const argv[] )
 #endif
 {
+	uint8_t memory_volume_data[ 4096 ];
+
 	libbfio_handle_t *file_io_handle  = NULL;
 	libcerror_error_t *error          = NULL;
 	libfsfat_volume_t *volume         = NULL;
@@ -1774,9 +4195,9 @@ int main(
 		 result,
 		 1 );
 
-	        FSFAT_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #if defined( HAVE_DEBUG_OUTPUT ) && defined( FSFAT_TEST_VOLUME_VERBOSE )
 	libfsfat_notify_set_verbose(
@@ -1806,13 +4227,13 @@ int main(
 		 result,
 		 1 );
 
-	        FSFAT_TEST_ASSERT_IS_NOT_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
-	        FSFAT_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		string_length = system_string_length(
 		                 source );
@@ -1835,9 +4256,9 @@ int main(
 		 result,
 		 1 );
 
-	        FSFAT_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libbfio_file_range_set(
 		          file_io_handle,
@@ -1850,9 +4271,9 @@ int main(
 		 result,
 		 1 );
 
-	        FSFAT_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libfsfat_check_volume_signature_file_io_handle(
 		          file_io_handle,
@@ -1867,7 +4288,41 @@ int main(
 		 "error",
 		 error );
 	}
-	if( ( result != 0 )
+	else
+	{
+		FSFAT_TEST_RUN(
+		 "libfsfat_volume_close",
+		 fsfat_test_volume_close );
+
+		FSFAT_TEST_RUN(
+		 "libfsfat_volume_open_memory",
+		 fsfat_test_volume_open_memory );
+
+		fsfat_test_volume_build_fat12_image(
+		 memory_volume_data,
+		 4096 );
+
+		result = fsfat_test_open_file_io_handle(
+		          &file_io_handle,
+		          memory_volume_data,
+		          4096,
+		          &error );
+
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
+
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	if( ( source != NULL )
+	 && ( result != 0 )
 	 && ( volume_offset == 0 ) )
 	{
 		FSFAT_TEST_RUN_WITH_ARGS(
@@ -1925,15 +4380,10 @@ int main(
 		 fsfat_test_volume_signal_abort,
 		 volume );
 
-#if defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT )
-
-		/* TODO: add tests for libfsfat_volume_open_read
-		 */
-
-		/* TODO: add tests for libfsfat_volume_read_block_groups
-		 */
-
-#endif /* defined( __GNUC__ ) && !defined( LIBFSFAT_DLL_IMPORT ) */
+		FSFAT_TEST_RUN_WITH_ARGS(
+		 "libfsfat_volume_get_file_system_format",
+		 fsfat_test_volume_get_file_system_format,
+		 volume );
 
 		FSFAT_TEST_RUN_WITH_ARGS(
 		 "libfsfat_volume_get_utf8_label_size",
@@ -1955,15 +4405,24 @@ int main(
 		 fsfat_test_volume_get_utf16_label,
 		 volume );
 
-		/* TODO: add tests for libfsntfs_volume_get_number_of_file_entries
-		 */
-
-		/* TODO: add tests for libfsntfs_volume_get_file_entry_by_index
-		 */
-
 		FSFAT_TEST_RUN_WITH_ARGS(
 		 "libfsfat_volume_get_root_directory",
 		 fsfat_test_volume_get_root_directory,
+		 volume );
+
+		FSFAT_TEST_RUN_WITH_ARGS(
+		 "libfsfat_volume_get_file_entry_by_identifier",
+		 fsfat_test_volume_get_file_entry_by_identifier,
+		 volume );
+
+		FSFAT_TEST_RUN_WITH_ARGS(
+		 "libfsfat_volume_get_file_entry_by_utf8_path",
+		 fsfat_test_volume_get_file_entry_by_utf8_path,
+		 volume );
+
+		FSFAT_TEST_RUN_WITH_ARGS(
+		 "libfsfat_volume_get_file_entry_by_utf16_path",
+		 fsfat_test_volume_get_file_entry_by_utf16_path,
 		 volume );
 
 		/* Clean up
@@ -1987,22 +4446,35 @@ int main(
 	}
 	if( file_io_handle != NULL )
 	{
-		result = libbfio_handle_free(
-		          &file_io_handle,
-		          &error );
+		if( source == NULL )
+		{
+			result = fsfat_test_close_file_io_handle(
+			          &file_io_handle,
+			          &error );
 
-		FSFAT_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 1 );
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+		}
+		else
+		{
+			result = libbfio_handle_free(
+			          &file_io_handle,
+			          &error );
+
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
 		FSFAT_TEST_ASSERT_IS_NULL(
-	         "file_io_handle",
-	         file_io_handle );
-
-	        FSFAT_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 

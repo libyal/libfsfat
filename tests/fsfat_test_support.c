@@ -310,6 +310,54 @@ int fsfat_test_check_volume_signature(
 		}
 #endif /* defined( HAVE_FSFAT_TEST_MEMORY ) */
 	}
+	else
+	{
+		result = libfsfat_check_volume_signature(
+		          "nonexistent_fsfat_test_volume.raw",
+		          &error );
+
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+#if defined( HAVE_FSFAT_TEST_MEMORY )
+
+		/* Test libfsfat_check_volume_signature with malloc failing in libbfio_file_initialize
+		 */
+		fsfat_test_malloc_attempts_before_fail = 0;
+
+		result = libfsfat_check_volume_signature(
+		          "nonexistent_fsfat_test_volume.raw",
+		          &error );
+
+		if( fsfat_test_malloc_attempts_before_fail != -1 )
+		{
+			fsfat_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+#endif /* defined( HAVE_FSFAT_TEST_MEMORY ) */
+	}
 	return( 1 );
 
 on_error:
@@ -412,6 +460,54 @@ int fsfat_test_check_volume_signature_wide(
 
 		result = libfsfat_check_volume_signature_wide(
 		          wide_source,
+		          &error );
+
+		if( fsfat_test_malloc_attempts_before_fail != -1 )
+		{
+			fsfat_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			FSFAT_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			FSFAT_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+#endif /* defined( HAVE_FSFAT_TEST_MEMORY ) */
+	}
+	else
+	{
+		result = libfsfat_check_volume_signature_wide(
+		          L"nonexistent_fsfat_test_volume.raw",
+		          &error );
+
+		FSFAT_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		FSFAT_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+#if defined( HAVE_FSFAT_TEST_MEMORY )
+
+		/* Test libfsfat_check_volume_signature_wide with malloc failing in libbfio_file_initialize
+		 */
+		fsfat_test_malloc_attempts_before_fail = 0;
+
+		result = libfsfat_check_volume_signature_wide(
+		          L"nonexistent_fsfat_test_volume.raw",
 		          &error );
 
 		if( fsfat_test_malloc_attempts_before_fail != -1 )
@@ -696,6 +792,73 @@ int fsfat_test_check_volume_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test check volume signature with valid signature and unopened file IO handle
+	 */
+	empty_block[ 510 ] = 0x55;
+	empty_block[ 511 ] = 0xaa;
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          empty_block,
+	          512,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libfsfat_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	FSFAT_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -775,9 +938,9 @@ int main(
 		 result,
 		 1 );
 
-	        FSFAT_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		FSFAT_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 	FSFAT_TEST_RUN(
 	 "libfsfat_get_version",
@@ -796,8 +959,7 @@ int main(
 	 fsfat_test_set_codepage );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
-	if( ( source != NULL )
-	 && ( volume_offset == 0 ) )
+	if( volume_offset == 0 )
 	{
 		FSFAT_TEST_RUN_WITH_ARGS(
 		 "libfsfat_check_volume_signature",
