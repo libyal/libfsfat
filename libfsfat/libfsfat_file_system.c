@@ -2381,12 +2381,12 @@ int libfsfat_file_system_get_data_stream(
 				size -= segment_size;
 
 				segment_start_offset = 0;
-				next_cluster_offset  = cluster_offset;
 			}
 			if( segment_start_offset == 0 )
 			{
 				segment_start_offset = cluster_offset;
 				segment_end_offset   = cluster_offset;
+				next_cluster_offset  = cluster_offset;
 			}
 			segment_end_offset  += file_system->io_handle->cluster_block_size;
 			next_cluster_offset += file_system->io_handle->cluster_block_size;

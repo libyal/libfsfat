@@ -964,6 +964,7 @@ int fsfat_test_file_system_fat16_operations(
 	libfdata_stream_t *data_stream              = NULL;
 	libfsfat_directory_t *directory             = NULL;
 	libfsfat_directory_entry_t *directory_entry = NULL;
+	libfsfat_extent_t *extent                   = NULL;
 	libfsfat_file_entry_t *file_entry           = NULL;
 	libfsfat_file_system_t *file_system         = NULL;
 	libfsfat_io_handle_t *io_handle             = NULL;
@@ -1747,6 +1748,79 @@ int fsfat_test_file_system_fat16_operations(
 	 "number_of_extents",
 	 number_of_extents,
 	 2 );
+
+	result = libfdata_stream_free(
+	          &data_stream,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_empty(
+	          data_extents_array,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libfsfat_extent_free,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get_data_stream on contiguous chain (cluster 4 -> cluster 5, size 600)
+	 */
+	file_system->allocation_table->cluster_numbers[ 4 ] = 5;
+
+	result = libfsfat_file_system_get_data_stream(
+	          file_system,
+	          4,
+	          600,
+	          0,
+	          data_extents_array,
+	          &data_stream,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_get_number_of_entries(
+	          data_extents_array,
+	          &number_of_extents,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "number_of_extents",
+	 number_of_extents,
+	 1 );
+
+	result = libcdata_array_get_entry_by_index(
+	          data_extents_array,
+	          0,
+	          (intptr_t **) &extent,
+	          &error );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	FSFAT_TEST_ASSERT_EQUAL_INT64(
+	 "extent->offset",
+	 (int64_t) extent->offset,
+	 (int64_t) 0x0a00 );
+
+	FSFAT_TEST_ASSERT_EQUAL_UINT64(
+	 "extent->size",
+	 (uint64_t) extent->size,
+	 (uint64_t) 1024 );
 
 	result = libfdata_stream_free(
 	          &data_stream,
