@@ -188,6 +188,10 @@
 				>
 			</File>
 			<File
+				RelativePath="..\..\tests\fsfat_test_rwlock.c"
+				>
+			</File>
+			<File
 				RelativePath="..\..\tests\fsfat_test_volume.c"
 				>
 			</File>
@@ -197,6 +201,10 @@
 			Filter="h;hpp;hxx;hm;inl;inc;xsd"
 			UniqueIdentifier="{93995380-89BD-4b04-88EB-625FBE52EBFB}"
 			>
+			<File
+				RelativePath="..\..\tests\fsfat_test_extern.h"
+				>
+			</File>
 			<File
 				RelativePath="..\..\tests\fsfat_test_functions.h"
 				>
@@ -235,6 +243,10 @@
 			</File>
 			<File
 				RelativePath="..\..\tests\fsfat_test_memory.h"
+				>
+			</File>
+			<File
+				RelativePath="..\..\tests\fsfat_test_rwlock.h"
 				>
 			</File>
 			<File

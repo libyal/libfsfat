@@ -38,3 +38,4 @@
 #endif /* !defined( __CYGWIN__ ) && !defined( _WIN32 ) && defined( __has_attribute ) */
 
 #endif /* !defined( _FSFAT_TEST_EXTERN_H ) */
+

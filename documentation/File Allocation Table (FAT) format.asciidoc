@@ -8,7 +8,7 @@ Analysis of the FAT file system
 [abstract]
 == Summary
 
-The File Allocation Table (FAT) is widely used a file sytem. This
+The File Allocation Table (FAT) is widely used a file system. This
 specification is based on publicly available work on the format and was
 enhanced by analyzing test data.
 
@@ -55,7 +55,7 @@ in the section entitled "GNU Free Documentation License".
 :numbered:
 == Overview
 
-The File Allocation Table (FAT) is widely used a file sytem. There are multiple
+The File Allocation Table (FAT) is widely used a file system. There are multiple
 known variants or derivatives of FAT, such as:
 
 * (original) 8-bit FAT
@@ -68,7 +68,7 @@ A FAT file system consists of:
 
 * One or more reserved sectors
   * a boot sector
-  * file system informartion for FAT-32
+  * file system information for FAT-32
 * One or more file allocation tables
 * Root directory data for FAT-12 and FAT-16
 * File and directory data
@@ -86,7 +86,7 @@ Though technically maybe incorrect, this document will use term (extended) ASCII
 Unicode strings are stored in UCS-2.
 |===
 
-=== Determing FAT version
+=== Determining FAT version
 
 To distinguish between FAT-12, FAT-16 and FAT-32, compute the number of clusters
 in the data area:
@@ -174,7 +174,7 @@ be set in the last 2 bytes of the sector.
 
 [NOTE]
 The term hidden sectors refers to the sectors stored before the FAT volume,
-such as those used to store a parition table.
+such as those used to store a partition table.
 
 [NOTE]
 The volume serial number can be derived from the system current date and time.
@@ -244,7 +244,7 @@ be set in the last 2 bytes of the sector.
 
 [NOTE]
 The term hidden sectors refers to the sectors stored before the FAT volume,
-such as those used to store a parition table.
+such as those used to store a partition table.
 
 [NOTE]
 The volume serial number can be derived from the system current date and time.

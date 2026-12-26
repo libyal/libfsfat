@@ -64,7 +64,7 @@ struct libfsfat_io_handle
 	 */
 	off64_t first_cluster_offset;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };
